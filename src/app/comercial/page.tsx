@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { CircleX, Plus, X } from "lucide-react";
+import { CircleX, Plus, Upload, X } from "lucide-react";
+import { getSession } from "@/lib/auth/session";
 import { getCommercialData } from "@/lib/db/leads";
 import { getPinnedMetrics } from "@/lib/db/metrics";
 import {
@@ -56,7 +57,8 @@ export default async function ComercialPage({ searchParams }: PageProps<"/comerc
   const params = (await searchParams) as Params;
   const tab: Tab = TABS.some((t) => t.key === params.tab) ? (params.tab as Tab) : "resumen";
   const today = todayCordoba();
-  const [data, pinned] = await Promise.all([getCommercialData(today), getPinnedMetrics()]);
+  const [data, pinned, session] = await Promise.all([getCommercialData(today), getPinnedMetrics(), getSession()]);
+  const isAdmin = session.status === "ok" && session.user.role === "admin";
   const { leads, catalogs, settings } = data;
   const stageLabel = (key: string) => catalogs.stages.find((s) => s.key === key)?.label ?? key;
   const originLabel = (key: string) => catalogs.origins.find((o) => o.key === key)?.label ?? key;
@@ -67,6 +69,11 @@ export default async function ComercialPage({ searchParams }: PageProps<"/comerc
   return (
     <>
       <PageHeader title="Comercial">
+        {isAdmin && (
+          <Link href="/comercial/importar" className="press leaf inline-flex items-center gap-2 border border-line bg-surface px-4 py-2 font-semibold text-foreground hover:bg-surface-2">
+            <Upload aria-hidden className="size-4" /> Importar de Scrappy
+          </Link>
+        )}
         <Link href={hrefWith(params, { nuevo: "1", lead: undefined })} className="press leaf inline-flex items-center gap-2 bg-primary px-4 py-2 font-semibold text-primary-fg">
           <Plus aria-hidden className="size-4" /> Nuevo lead
         </Link>
@@ -87,7 +94,7 @@ export default async function ComercialPage({ searchParams }: PageProps<"/comerc
 
       {leads.length === 0 && tab !== "leads" ? (
         <EmptyState title="Todavía no hay leads">
-          <p className="text-muted">Dalos de alta a mano con «Nuevo lead». La importación desde Scrappy llega en el paso 7.</p>
+          <p className="text-muted">Dalos de alta a mano con «Nuevo lead» o importalos desde Scrappy.</p>
         </EmptyState>
       ) : tab === "resumen" ? (
         <Resumen data={data} pinned={pinned} params={params} today={today} attention={attention} stageLabel={stageLabel} />

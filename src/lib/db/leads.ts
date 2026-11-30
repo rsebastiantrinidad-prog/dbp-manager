@@ -23,6 +23,7 @@ export interface LeadDetail extends LeadSummary {
   email: string | null;
   origin_detail: string | null;
   pain: string | null;
+  notes: string | null;
   lost_reason: string | null;
   tags: string;
   address: string | null;
@@ -124,6 +125,7 @@ const leadValues = (input: LeadInput) => [
   input.origin_key,
   input.origin_detail,
   input.pain,
+  input.notes,
   input.value_amount,
   input.value_currency,
   input.probability,

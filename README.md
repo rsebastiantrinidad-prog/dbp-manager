@@ -67,6 +67,19 @@ npm run lint
 Antes de cada migración en `real`: exportación SQL fechada fuera del repo
 (`npx wrangler d1 export manager-db --remote --output ../respaldos/manager-AAAA-MM-DD.sql`).
 
+## Importar leads
+
+- **Scrappy:** Comercial → «Importar de Scrappy», con el CSV de «Mis prospectos». Muestra una vista
+  previa (nuevos, actualizados y omitidos) antes de escribir. Reimportar no duplica: reconoce por el id de
+  Scrappy y, si falta, por empresa y teléfono. Solo actualiza datos de Scrappy; la etapa, el estado y la
+  próxima acción se llevan en el manager.
+- **Leads de Linear:** se migran una sola vez con un SQL que vive fuera del repo
+  (`../DBP-Manager-datos/`), porque tiene datos reales.
+
+## Datos de desarrollo
+
+`npm run db:seed:local` carga leads inventados marcados "(demo)" en la base local.
+
 ## Datos personales
 
 Los leads son datos personales (Ley 25.326) y el repo es **público**. Nunca se suben

@@ -30,6 +30,7 @@ export interface LeadInput {
   origin_key: string;
   origin_detail: string | null;
   pain: string | null;
+  notes: string | null;
   value_amount: number | null;
   value_currency: Currency | null;
   probability: number | null;
@@ -51,6 +52,7 @@ export const LEAD_FIELDS = [
   "origin_key",
   "origin_detail",
   "pain",
+  "notes",
   "value_amount",
   "value_currency",
   "probability",
@@ -126,6 +128,7 @@ export function parseLead(f: Fields, catalogs: LeadCatalogs): Result<LeadInput> 
       origin_key: origin,
       origin_detail: optional(f.origin_detail),
       pain: optional(f.pain, 2000),
+      notes: optional(f.notes, 5000),
       value_amount: valueAmount,
       value_currency: valueCurrency,
       probability,

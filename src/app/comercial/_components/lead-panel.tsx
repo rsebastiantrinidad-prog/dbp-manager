@@ -122,6 +122,11 @@ export async function LeadPanel({
         <Row label="Mail">{lead.email}</Row>
         {lead.lost_reason && <Row label="Motivo de pérdida">{lead.lost_reason}</Row>}
         {lead.pain && <Row label="Dolor detectado">{lead.pain}</Row>}
+        {lead.notes && (
+          <Row label="Notas">
+            <span className="whitespace-pre-line">{lead.notes}</span>
+          </Row>
+        )}
         {lead.priority && <Row label="Prioridad">{PRIORITY_LABEL[lead.priority]}</Row>}
         {tags.length > 0 && <Row label="Etiquetas">{tags.join(", ")}</Row>}
         {lead.address && <Row label="Dirección">{lead.address}</Row>}

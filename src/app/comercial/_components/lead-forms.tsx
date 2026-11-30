@@ -80,6 +80,9 @@ export function LeadForm({ leadId, defaults = {}, stages, origins, industries }:
           <Field label="Dolor detectado" name={`${p}-pain`} className="sm:col-span-2">
             <textarea id={`${p}-pain`} name="pain" rows={3} defaultValue={pick(state, "pain", defaults.pain)} className={inputClass} />
           </Field>
+          <Field label="Notas" name={`${p}-notes`} className="sm:col-span-2">
+            <textarea id={`${p}-notes`} name="notes" rows={4} defaultValue={pick(state, "notes", defaults.notes)} className={inputClass} />
+          </Field>
         </div>
       </details>
       <div className="flex items-center gap-3 sm:col-span-2">
