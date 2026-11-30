@@ -18,8 +18,8 @@ interface NavItem {
 const MAIN: NavItem[] = [
   { href: "/", label: "Dash general", icon: LayoutDashboard },
   { href: "/comercial", label: "Comercial", icon: Handshake },
-  { href: "/marketing", label: "Marketing", icon: Megaphone, soon: "MVP-3" },
-  { href: "/operaciones", label: "Operaciones", icon: Briefcase, soon: "MVP-3" },
+  { href: "/marketing", label: "Marketing", icon: Megaphone },
+  { href: "/operaciones", label: "Operaciones", icon: Briefcase },
   { href: "/finanzas", label: "Finanzas", icon: Wallet, adminOnly: true },
 ];
 

@@ -6,6 +6,8 @@
 import { addDays, quarterBounds, quarterOf, type IsoDate } from "@/lib/time";
 import { expectedPace, trafficLight, type Light, type Thresholds } from "@/lib/okr";
 import type { Currency } from "@/lib/money";
+import { activeProjects, deliverables, isOpenRisk, riskLevel, type FocusRow, type Milestone, type Project, type Risk } from "@/lib/ops";
+import { avgInteractions, isLatePiece, isPublishedIn, isUnmeasured, latestMetrics, planCompliance, weeklyByChannel, type Piece, type PieceMetric } from "@/lib/marketing";
 import {
   accountBalances,
   avgMonthlySpend,
@@ -44,7 +46,7 @@ export type MetricPeriod = "week" | "month" | "quarter" | "now";
 export interface MetricDefinition {
   key: string;
   label: string;
-  vertical: "comercial" | "finanzas";
+  vertical: "comercial" | "finanzas" | "operaciones" | "marketing";
   /** Solo la ve un admin (Finanzas). */
   adminOnly?: boolean;
   format: MetricFormat;
@@ -69,6 +71,18 @@ export const METRICS: MetricDefinition[] = [
   { key: "cash", label: "Caja", vertical: "finanzas", adminOnly: true, format: "money", direction: "up", period: "now", help: "Saldo de todas las cuentas, en pesos" },
   { key: "runway", label: "Runway", vertical: "finanzas", adminOnly: true, format: "months", direction: "up", period: "now", help: "Meses que alcanza la caja al gasto promedio" },
   { key: "cap_used", label: "Tope de monotributo", vertical: "finanzas", adminOnly: true, format: "percent", direction: "down", period: "now", help: "Facturado de los últimos 12 meses sobre el tope" },
+  { key: "projects_active", label: "Proyectos activos", vertical: "operaciones", format: "count", direction: "up", period: "now", help: "Proyectos en curso en Linear" },
+  { key: "projects_late", label: "Proyectos atrasados", vertical: "operaciones", format: "count", direction: "down", period: "now", help: "En curso y con la fecha límite vencida" },
+  { key: "deliverables_overdue", label: "Entregables vencidos", vertical: "operaciones", format: "count", direction: "down", period: "now", help: "Hitos sin completar con fecha vencida" },
+  { key: "deliverables_soon", label: "Entregables próximos", vertical: "operaciones", format: "count", direction: "up", period: "now", help: "Hitos sin completar en los próximos días" },
+  { key: "focus_blocks_week", label: "Bloques de foco", vertical: "operaciones", format: "count", direction: "up", period: "week", help: "Bloques de PoM de la semana, todos los sectores" },
+  { key: "risks_open", label: "Riesgos abiertos", vertical: "operaciones", format: "count", direction: "down", period: "now", help: "Riesgos en estado abierto" },
+  { key: "risks_high", label: "Riesgos altos", vertical: "operaciones", format: "count", direction: "down", period: "now", help: "Abiertos con probabilidad × impacto de 6 a 9" },
+  { key: "pieces_published_week", label: "Piezas publicadas", vertical: "marketing", format: "count", direction: "up", period: "week", help: "Piezas publicadas esta semana" },
+  { key: "plan_compliance_week", label: "Cumplimiento del plan", vertical: "marketing", format: "percent", direction: "up", period: "week", help: "Publicadas / meta de la semana" },
+  { key: "pieces_late", label: "Piezas atrasadas", vertical: "marketing", format: "count", direction: "down", period: "now", help: "Planificadas para antes de hoy y sin publicar" },
+  { key: "interactions_per_piece", label: "Interacciones por pieza", vertical: "marketing", format: "count", direction: "up", period: "month", help: "Promedio de las piezas medidas publicadas este mes" },
+  { key: "pieces_unmeasured", label: "Piezas sin medir", vertical: "marketing", format: "count", direction: "down", period: "now", help: "Publicadas hace más de 7 días sin métricas" },
   { key: "collections_overdue", label: "Cobros vencidos", vertical: "finanzas", adminOnly: true, format: "count", direction: "down", period: "now", help: "Ingresos pendientes con fecha esperada vencida" },
 ];
 
@@ -191,5 +205,58 @@ export function computeFinanceMetrics(input: FinanceInput, today: IsoDate): Reco
     runway: { value: runway(cash.cents, spend), previous: null, note: spend ? undefined : "Sin gastos de 3 meses completos" },
     cap_used: { value: cap.pct, previous: null, note: input.cap ? undefined : "Cargá el tope en Config" },
     collections_overdue: { value: late.length, previous: null, note: late.length ? `$ ${new Intl.NumberFormat("es-AR").format(Math.round(late.reduce((s, t) => s + t.amount_ars, 0) / 100))}` : undefined },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Operaciones y Marketing
+// ---------------------------------------------------------------------------
+
+export interface OpsInput {
+  projects: Project[];
+  milestones: Milestone[];
+  risks: Risk[];
+  focus: FocusRow[];
+  deliverableWindow: number;
+}
+
+export function computeOpsMetrics(input: OpsInput, today: IsoDate): Record<string, MetricValue> {
+  const active = activeProjects(input.projects, input.milestones, today);
+  const d = deliverables(input.projects, input.milestones, today, input.deliverableWindow);
+  const week = weekPeriod(today);
+  const prevWeek = { start: addDays(week.start, -7), end: addDays(week.start, -1) };
+  const blocks = (p: { start: IsoDate; end: IsoDate }) => input.focus.filter((r) => r.pom_day >= p.start && r.pom_day <= p.end).reduce((n, r) => n + r.blocks, 0);
+  const open = input.risks.filter(isOpenRisk);
+  return {
+    projects_active: { value: active.length, previous: null },
+    projects_late: { value: active.filter((p) => p.late).length, previous: null, note: active.some((p) => !p.target_date) ? `${active.filter((p) => !p.target_date).length} sin fecha objetivo` : undefined },
+    deliverables_overdue: { value: d.overdue.length, previous: null },
+    deliverables_soon: { value: d.soon.length, previous: null },
+    focus_blocks_week: { value: input.focus.length ? blocks(week) : null, previous: input.focus.length ? blocks(prevWeek) : null },
+    risks_open: { value: open.length, previous: null },
+    risks_high: { value: open.filter((r) => riskLevel(r) === "high").length, previous: null },
+  };
+}
+
+export interface MarketingInput {
+  pieces: Piece[];
+  metrics: PieceMetric[];
+  channelGoals: Record<string, number>;
+  unmeasuredDays: number;
+}
+
+export function computeMarketingMetrics(input: MarketingInput, today: IsoDate): Record<string, MetricValue> {
+  const week = weekPeriod(today);
+  const prevWeek = { start: addDays(week.start, -7), end: addDays(week.start, -1) };
+  const latest = latestMetrics(input.metrics);
+  const month = monthBounds(monthOf(today));
+  const published = (p: { start: IsoDate; end: IsoDate }) => input.pieces.filter((x) => isPublishedIn(x, p.start, p.end)).length;
+  const avg = avgInteractions(input.pieces, latest, month.start, month.end);
+  return {
+    pieces_published_week: { value: published(week), previous: published(prevWeek) },
+    plan_compliance_week: { value: planCompliance(weeklyByChannel(input.pieces, input.channelGoals, today)), previous: null },
+    pieces_late: { value: input.pieces.filter((p) => isLatePiece(p, today)).length, previous: null },
+    interactions_per_piece: { value: avg == null ? null : Math.round(avg), previous: null },
+    pieces_unmeasured: { value: input.pieces.filter((p) => isUnmeasured(p, latest, today, input.unmeasuredDays)).length, previous: null },
   };
 }

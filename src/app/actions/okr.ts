@@ -15,6 +15,7 @@ import {
 } from "@/lib/db/okr";
 import { parseKeyResult, parseKrUpdate, parseObjective, type Errors, type Fields } from "@/lib/okr/forms";
 import { isIsoDate, weekStart } from "@/lib/time";
+import { METRICS } from "@/lib/metrics";
 
 /**
  * Cambios de objetivos, Key Results y notas (spec técnico, sección 9). Cada
@@ -71,8 +72,8 @@ export async function toggleObjectiveAction(fd: FormData): Promise<void> {
 
 export async function saveKeyResultAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const admin = await requireAdmin();
-  const values = fields(fd, ["title", "type", "unit", "start_value", "target_value", "target_date", "sort"]);
-  const parsed = parseKeyResult(values);
+  const values = fields(fd, ["title", "type", "metric_key", "unit", "start_value", "target_value", "target_date", "sort"]);
+  const parsed = parseKeyResult(values, METRICS.map((m) => m.key));
   if (!parsed.ok) return { ok: false, errors: parsed.errors, values };
   try {
     const id = idOf(fd);

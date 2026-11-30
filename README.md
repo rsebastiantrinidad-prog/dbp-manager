@@ -25,6 +25,9 @@ src/lib/money/       centavos, monedas y conversión
 src/lib/okr/         avance de KR, ritmo del Q y semáforo
 src/lib/commercial/  reglas de leads
 src/lib/finance/     reglas de Finanzas: caja, runway, tope de monotributo (MVP-2)
+src/lib/ops/         reglas de Operaciones: proyectos, entregables, riesgos y foco
+src/lib/marketing/   reglas de Marketing: piezas, plan por canal y métricas
+src/lib/linear/      mapeo y sincronización con Linear (webhook y cron)
 src/lib/import/      importación de Scrappy
 src/lib/metrics/     catálogo fijo de métricas
 src/lib/db/          acceso a D1, solo del lado del servidor

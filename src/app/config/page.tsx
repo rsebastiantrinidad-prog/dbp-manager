@@ -20,6 +20,9 @@ import { toggleAccountAction, toggleRecurringAction } from "@/app/actions/financ
 import { formatMoney } from "@/lib/money";
 import { monthOf } from "@/lib/finance";
 import { AccountForm, CapForm, RecurringForm } from "./finance-forms";
+import { getFocus, getWorkData } from "@/lib/db/ops";
+import { CHANNELS } from "@/lib/linear/map";
+import { MarketingSettingsForm, SectorForm } from "../operaciones/_components/forms";
 
 export const metadata: Metadata = { title: "Config" };
 
@@ -43,19 +46,30 @@ export default async function ConfigPage({ searchParams }: PageProps<"/config">)
   const current = quarterOf(todayCordoba());
   const quarter = resolveQuarter((await searchParams).q, current);
   const db = await getDb();
-  const [{ objectives, keyResults }, pinned, settingsRows, finance, financeCats] = await Promise.all([
+  const [{ objectives, keyResults }, pinned, settingsRows, finance, financeCats, work, focus] = await Promise.all([
     getQuarterForConfig(quarter),
     getPinnedMetrics(),
     settingsStatement(db).all<{ key: string; value: string }>(),
     listAccountsForConfig(),
     getFinanceCatalogs(),
+    getWorkData(),
+    getFocus(session.user.email, todayCordoba()),
   ]);
+  // Sectores: los focos de PoM, con lo que ya se configuró en el manager.
+  const sectors = [
+    ...focus.focos.map((f) => {
+      const saved = work.sectors.find((x) => x.foco_id === f.id);
+      return { foco_id: f.id, name: f.name, vertical: saved?.vertical ?? null, weekly_goal: saved?.weekly_goal ?? null };
+    }),
+    ...work.sectors.filter((x) => !focus.focos.some((f) => f.id === x.foco_id)),
+  ];
   const map = toSettingsMap(settingsRows.results);
   const okr = okrSettings(map);
   const commercial = commercialSettings(map);
   const fin = financeSettings(map);
   const categoryLabel = (kind: string, key: string) =>
     (kind === "income" ? financeCats.catalogs.incomeCategories : financeCats.catalogs.expenseCategories).find((c) => c.key === key)?.label ?? key;
+  const metricOptions = METRICS.map((m) => ({ key: m.key, label: m.label, group: VERTICAL_LABEL[m.vertical] }));
   const pinnedRows = METRICS.map((m, i) => {
     const p = pinned.find((x) => x.metric_key === m.key);
     const target = p?.target_value ?? null;
@@ -125,15 +139,16 @@ export default async function ConfigPage({ searchParams }: PageProps<"/config">)
                                 {k.type === "yesno"
                                   ? ` · fecha objetivo ${k.target_date ? formatShortDate(k.target_date) : "fin del Q"}`
                                   : ` · de ${formatNumber(k.start_value, k.unit)} a ${formatNumber(k.target_value, k.unit)}`}
+                                {k.type === "auto" && ` · ${METRICS.find((m) => m.key === k.metric_key)?.label ?? k.metric_key}`}
                               </p>
                             </div>
                             <ToggleButton action={toggleKeyResultAction} id={k.id} disabled={krOff} label={`${krOff ? "Restaurar" : "Dar de baja"} el Key Result ${k.title}`} />
                           </div>
-                          {!krOff && k.type !== "auto" && (
+                          {!krOff && (
                             <details className="mt-2">
                               <summary className="cursor-pointer text-xs font-semibold text-accent-strong">Editar Key Result</summary>
                               <div className="mt-3">
-                                <KeyResultForm objectiveId={o.id} defaults={{ ...k, type: k.type }} idPrefix={`k-${k.id}`} />
+                                <KeyResultForm objectiveId={o.id} defaults={{ ...k, type: k.type }} idPrefix={`k-${k.id}`} metrics={metricOptions} />
                               </div>
                             </details>
                           )}
@@ -147,7 +162,7 @@ export default async function ConfigPage({ searchParams }: PageProps<"/config">)
                       <Plus aria-hidden className="size-4" /> Agregar Key Result
                     </summary>
                     <div className="mt-3">
-                      <KeyResultForm objectiveId={o.id} idPrefix={`new-kr-${o.id}`} />
+                      <KeyResultForm objectiveId={o.id} idPrefix={`new-kr-${o.id}`} metrics={metricOptions} />
                     </div>
                   </details>
                 </>
@@ -239,6 +254,32 @@ export default async function ConfigPage({ searchParams }: PageProps<"/config">)
           </details>
         </section>
       </div>
+
+      <h2 className="font-display mt-10 mb-3 text-2xl font-bold tracking-wide" id="operaciones">
+        Operaciones
+      </h2>
+      <section className="card p-5">
+        <h3 className="mb-1 text-lg font-bold">Sectores de PoM</h3>
+        <p className="mb-3 text-sm text-muted">Asociá cada foco de PoM con una vertical y, si querés, una meta semanal de bloques.</p>
+        {sectors.length === 0 ? (
+          <p className="text-sm text-muted">{focus.available ? "No hay focos en PoM para tu cuenta." : "PoM no está disponible en este entorno (se lee de su base en producción)."}</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line">
+            {sectors.map((x) => (
+              <li key={x.foco_id} className="py-3">
+                <SectorForm focoId={x.foco_id} name={x.name} vertical={x.vertical} weeklyGoal={x.weekly_goal} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <h2 className="font-display mt-10 mb-3 text-2xl font-bold tracking-wide" id="marketing">
+        Marketing
+      </h2>
+      <section className="card p-5">
+        <MarketingSettingsForm channels={CHANNELS} goals={work.settings.channelGoals} unmeasuredDays={work.settings.unmeasuredDays} deliverableWindow={work.settings.deliverableWindow} />
+      </section>
 
       <h2 className="font-display mt-10 mb-3 text-2xl font-bold tracking-wide" id="ajustes">
         Ajustes

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { CircleX, Clock, Gauge, PauseCircle } from "lucide-react";
+import { CalendarX, CircleX, Clock, Gauge, PauseCircle, ShieldAlert, Tag } from "lucide-react";
 
-export type AttentionKind = "kr_red" | "kr_stale" | "followup_overdue" | "stalled" | "resume" | "collection_overdue" | "payment_overdue" | "cap_near" | "cap_months";
+export type AttentionKind = "kr_red" | "kr_stale" | "followup_overdue" | "stalled" | "resume" | "collection_overdue" | "payment_overdue" | "cap_near" | "cap_months" | "project_late" | "project_unclassified" | "deliverable_overdue" | "risk_high" | "risk_review" | "piece_late" | "piece_unmeasured";
 
 export interface AttentionEntry {
   kind: AttentionKind;
@@ -21,6 +21,13 @@ const ICON: Record<AttentionKind, { Icon: typeof CircleX; className: string; lab
   payment_overdue: { Icon: CircleX, className: "text-bad", label: "Pago vencido" },
   cap_near: { Icon: Gauge, className: "text-warn", label: "Tope cerca" },
   cap_months: { Icon: Gauge, className: "text-warn", label: "Tope cerca" },
+  project_late: { Icon: CircleX, className: "text-bad", label: "Proyecto atrasado" },
+  project_unclassified: { Icon: Tag, className: "text-warn", label: "Sin clasificar" },
+  deliverable_overdue: { Icon: CalendarX, className: "text-bad", label: "Entregable vencido" },
+  risk_high: { Icon: ShieldAlert, className: "text-bad", label: "Riesgo alto" },
+  risk_review: { Icon: ShieldAlert, className: "text-warn", label: "Riesgo para revisar" },
+  piece_late: { Icon: CalendarX, className: "text-bad", label: "Pieza atrasada" },
+  piece_unmeasured: { Icon: Clock, className: "text-warn", label: "Pieza sin medir" },
 };
 
 /** "Necesitan atención": ícono y texto, nunca solo color. */

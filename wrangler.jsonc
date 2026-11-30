@@ -25,8 +25,18 @@
       "database_name": "manager-db",
       "database_id": "8515080b-3e31-4099-98e9-8123b740ab19",
       "migrations_dir": "migrations"
+    },
+    // PoM, solo lectura (MVP-3): bloques de foco por sector. Un único módulo
+    // con SELECT fijos (src/lib/db/pom.ts). El binding no impone solo lectura.
+    {
+      "binding": "POM_DB",
+      "database_name": "pom-db",
+      "database_id": "d68802c0-3df5-439a-89de-14a6ae0c9e29"
     }
   ],
+  // Reconciliación diaria con Linear (06:00 de Córdoba). Usa 1 de los 5 Cron
+  // Triggers de la cuenta.
+  "triggers": { "crons": ["0 9 * * *"] },
   // Correr el Worker cerca de la D1 (ENAM, Newark), como en pom-app.
   "placement": { "region": "aws:us-east-1" },
   "vars": {

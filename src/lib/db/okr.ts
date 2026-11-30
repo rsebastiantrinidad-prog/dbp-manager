@@ -15,9 +15,9 @@ import type { IsoDate, Quarter } from "@/lib/time";
 
 const OBJECTIVE_COLUMNS = "id, quarter, title, vertical, description, sort, disabled_at";
 const KR_COLUMNS =
-  "k.id, k.objective_id, k.title, k.type, k.unit, k.start_value, k.target_value, k.current_value, k.is_done, k.target_date, k.thresholds, k.last_updated_at, k.sort, k.disabled_at";
+  "k.id, k.objective_id, k.title, k.type, k.unit, k.start_value, k.target_value, k.current_value, k.is_done, k.target_date, k.thresholds, k.last_updated_at, k.sort, k.disabled_at, k.metric_key";
 const OBJECTIVE_FIELDS = ["quarter", "title", "vertical", "description", "sort"] as const;
-const KR_FIELDS = ["title", "type", "unit", "start_value", "target_value", "target_date", "sort"] as const;
+const KR_FIELDS = ["title", "type", "metric_key", "unit", "start_value", "target_value", "target_date", "sort"] as const;
 
 type WithDisabled<T> = T & { disabled_at: string | null };
 
@@ -126,10 +126,10 @@ export async function createKeyResult(objectiveId: string, input: KeyResultInput
   await db.batch([
     db
       .prepare(
-        `INSERT INTO key_results (id, objective_id, title, type, unit, start_value, target_value, current_value, target_date, sort, created_at, updated_at, created_by, updated_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO key_results (id, objective_id, title, type, metric_key, unit, start_value, target_value, current_value, target_date, sort, created_at, updated_at, created_by, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(id, objectiveId, input.title, input.type, input.unit, input.start_value, input.target_value, input.start_value, input.target_date, input.sort, now, now, by, by),
+      .bind(id, objectiveId, input.title, input.type, input.metric_key, input.unit, input.start_value, input.target_value, input.start_value, input.target_date, input.sort, now, now, by, by),
     ...changeLogStatements(db, "key_result", id, null, input, KR_FIELDS, by),
   ]);
   return id;
@@ -142,9 +142,9 @@ export async function updateKeyResult(id: string, input: KeyResultInput, by: str
   await db.batch([
     db
       .prepare(
-        "UPDATE key_results SET title = ?, type = ?, unit = ?, start_value = ?, target_value = ?, target_date = ?, sort = ?, updated_at = ?, updated_by = ? WHERE id = ?",
+        "UPDATE key_results SET title = ?, type = ?, metric_key = ?, unit = ?, start_value = ?, target_value = ?, target_date = ?, sort = ?, updated_at = ?, updated_by = ? WHERE id = ?",
       )
-      .bind(input.title, input.type, input.unit, input.start_value, input.target_value, input.target_date, input.sort, nowIso(), by, id),
+      .bind(input.title, input.type, input.metric_key, input.unit, input.start_value, input.target_value, input.target_date, input.sort, nowIso(), by, id),
     ...changeLogStatements(db, "key_result", id, before, input, KR_FIELDS, by),
   ]);
   return true;

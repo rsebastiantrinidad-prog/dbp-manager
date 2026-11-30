@@ -42,6 +42,7 @@ export interface KeyResultRow {
   thresholds: string | null;
   last_updated_at: string | null;
   sort: number;
+  metric_key?: string | null;
 }
 
 export interface OkrSettings {

@@ -68,7 +68,9 @@ export function parseObjective(f: Fields): Result<ObjectiveInput> {
 
 export interface KeyResultInput {
   title: string;
-  type: Exclude<KrType, "auto">;
+  type: KrType;
+  /** Solo en los automáticos: métrica del catálogo de la que toma el valor. */
+  metric_key: string | null;
   unit: string | null;
   start_value: number | null;
   target_value: number | null;
@@ -76,17 +78,19 @@ export interface KeyResultInput {
   sort: number;
 }
 
-export function parseKeyResult(f: Fields): Result<KeyResultInput> {
+export function parseKeyResult(f: Fields, metricKeys: string[] = []): Result<KeyResultInput> {
   const errors: Errors = {};
   const title = text(f.title);
   const type = text(f.type);
   if (!title) errors.title = "Escribí el Key Result.";
   else if (title.length > 200) errors.title = "Máximo 200 caracteres.";
-  if (type !== "numeric" && type !== "yesno") errors.type = "Elegí numérico o sí/no.";
+  if (type !== "numeric" && type !== "yesno" && type !== "auto") errors.type = "Elegí el tipo.";
+  const metric = text(f.metric_key);
+  if (type === "auto" && !metricKeys.includes(metric)) errors.metric_key = "Elegí la métrica.";
 
   let start: number | null = null;
   let target: number | null = null;
-  if (type === "numeric") {
+  if (type === "numeric" || type === "auto") {
     start = parseNumber(f.start_value);
     target = parseNumber(f.target_value);
     if (start == null) errors.start_value = "Cargá el valor inicial.";
@@ -102,8 +106,9 @@ export function parseKeyResult(f: Fields): Result<KeyResultInput> {
     ok: true,
     value: {
       title,
-      type: type as "numeric" | "yesno",
-      unit: type === "numeric" ? optional(f.unit) : null,
+      type: type as KrType,
+      metric_key: type === "auto" ? metric : null,
+      unit: type !== "yesno" ? optional(f.unit) : null,
       start_value: start,
       target_value: target,
       target_date: type === "yesno" ? targetDate : null,

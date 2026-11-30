@@ -42,8 +42,12 @@ describe("parseKeyResult", () => {
     expect(r).toMatchObject({ ok: true, value: { start_value: null, target_value: null, target_date: "2027-03-15" } });
     expect(parseKeyResult({ title: "X", type: "yesno", target_date: "2027-02-30" }).ok).toBe(false);
   });
-  it("no deja crear automáticos todavía", () => {
-    expect(parseKeyResult({ title: "X", type: "auto" }).ok).toBe(false);
+  it("un automático elige una métrica conocida y necesita inicial y meta", () => {
+    expect(parseKeyResult({ title: "X", type: "auto", metric_key: "magia", start_value: "0", target_value: "10" }, ["leads_new_week"]).ok).toBe(false);
+    expect(parseKeyResult({ title: "Leads", type: "auto", metric_key: "leads_new_week", start_value: "0", target_value: "60" }, ["leads_new_week"])).toMatchObject({
+      ok: true,
+      value: { type: "auto", metric_key: "leads_new_week", start_value: 0, target_value: 60 },
+    });
   });
 });
 

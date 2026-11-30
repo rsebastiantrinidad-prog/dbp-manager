@@ -58,6 +58,7 @@ export interface KeyResultDefaults {
   id?: string;
   title?: string;
   type?: "numeric" | "yesno" | "auto";
+  metric_key?: string | null;
   unit?: string | null;
   start_value?: number | null;
   target_value?: number | null;
@@ -65,9 +66,10 @@ export interface KeyResultDefaults {
   sort?: number;
 }
 
-export function KeyResultForm({ objectiveId, defaults = {}, idPrefix }: { objectiveId: string; defaults?: KeyResultDefaults; idPrefix: string }) {
+export function KeyResultForm({ objectiveId, defaults = {}, idPrefix, metrics = [] }: { objectiveId: string; defaults?: KeyResultDefaults; idPrefix: string; metrics?: { key: string; label: string; group: string }[] }) {
   const [state, action] = useFormAction(saveKeyResultAction);
-  const [type, setType] = useState<"numeric" | "yesno">((state.values?.type ?? defaults.type) === "yesno" ? "yesno" : "numeric");
+  const initialType = state.values?.type ?? defaults.type;
+  const [type, setType] = useState<"numeric" | "yesno" | "auto">(initialType === "yesno" || initialType === "auto" ? initialType : "numeric");
   // Si el servidor devolvió errores, se vuelve a pintar con lo enviado.
   const id = (name: string) => `${idPrefix}-${name}`;
   return (
@@ -78,15 +80,28 @@ export function KeyResultForm({ objectiveId, defaults = {}, idPrefix }: { object
         <input id={id("title")} name="title" defaultValue={pick(state, "title", defaults.title)} required maxLength={200} className={inputClass} {...invalid(state, "title", id("title"))} />
       </Field>
       <Field label="Tipo" name={id("type")} error={state.errors.type} className="md:col-span-1">
-        <select id={id("type")} name="type" defaultValue={type} onChange={(e) => setType(e.target.value as "numeric" | "yesno")} className={inputClass}>
+        <select id={id("type")} name="type" defaultValue={type} onChange={(e) => setType(e.target.value as "numeric" | "yesno" | "auto")} className={inputClass}>
           <option value="numeric">{KR_TYPE_LABEL.numeric}</option>
           <option value="yesno">{KR_TYPE_LABEL.yesno}</option>
+          {metrics.length > 0 && <option value="auto">{KR_TYPE_LABEL.auto}</option>}
         </select>
       </Field>
       <Field label="Orden" name={id("sort")} error={state.errors.sort} className="md:col-span-1">
         <input id={id("sort")} name="sort" type="number" defaultValue={pick(state, "sort", defaults.sort ?? 0)} className={inputClass} />
       </Field>
-      {type === "numeric" ? (
+      {type === "auto" && (
+        <Field label="Métrica (el valor se calcula solo)" name={id("metric_key")} error={state.errors.metric_key} className="md:col-span-6">
+          <select id={id("metric_key")} name="metric_key" defaultValue={pick(state, "metric_key", defaults.metric_key)} className={inputClass}>
+            <option value="">Elegí una métrica</option>
+            {[...new Set(metrics.map((m) => m.group))].map((g) => (
+              <optgroup key={g} label={g}>
+                {metrics.filter((m) => m.group === g).map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </Field>
+      )}
+      {type !== "yesno" ? (
         <>
           <Field label="Valor inicial" name={id("start_value")} error={state.errors.start_value} className="md:col-span-2">
             <input id={id("start_value")} name="start_value" inputMode="decimal" defaultValue={pick(state, "start_value", defaults.start_value)} className={inputClass} {...invalid(state, "start_value", id("start_value"))} />
