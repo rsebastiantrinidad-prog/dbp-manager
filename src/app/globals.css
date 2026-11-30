@@ -1,0 +1,267 @@
+@import "tailwindcss";
+
+/*
+ * DBP Manager · Identidad visual de Driven By People (Manual de identidad),
+ * la misma que usa PoM (funcional, sección 5).
+ * Colores de marca: turquesa #18A7A0 y violeta #661EDA, con su paleta.
+ * Tipografías: Smooch Sans (principal, títulos y números) y Quicksand (anexo, textos).
+ * Las fuentes se sirven desde la propia app (@fontsource), sin pedir nada a Google.
+ *
+ * Los componentes usan tokens semánticos (bg-surface, text-muted, bg-primary…),
+ * así el modo oscuro y cualquier ajuste de marca se cambian solo acá.
+ */
+
+:root {
+  /* Paleta del manual */
+  --dbp-teal-50: #d7fffb;
+  --dbp-teal-200: #80ddd6;
+  --dbp-teal: #18a7a0;
+  --dbp-teal-900: #26514f;
+  --dbp-violet-300: #9163ea;
+  --dbp-indigo: #6363eb;
+  --dbp-violet: #661eda;
+  --dbp-violet-900: #320f6a;
+  --dbp-lavender: #e1e6ff;
+  --dbp-gray: #666666;
+  --dbp-gray-dark: #4d4d4d;
+
+  /* Tokens semánticos: modo claro */
+  color-scheme: light;
+  --background: #fbfaff;
+  --surface: #ffffff;
+  --surface-2: #f3f1fb;
+  --foreground: #16131f;
+  --muted: var(--dbp-gray);
+  --line: #e7e4f3;
+  --tint: #f3f1fb;
+  --primary: var(--dbp-violet);
+  --primary-fg: #ffffff;
+  --accent: var(--dbp-teal);
+  --accent-strong: #11817b; /* turquesa más oscuro para texto chico sobre blanco */
+  --accent-soft: var(--dbp-teal-50);
+  --accent-line: var(--dbp-teal-200);
+  --warn-soft: var(--dbp-lavender);
+  --warn-line: var(--dbp-violet-300);
+  --star: var(--dbp-violet);
+  --star-off: var(--dbp-lavender);
+
+  --shadow: 0 1px 2px rgb(50 15 106 / 0.04), 0 10px 30px -16px rgb(50 15 106 / 0.18);
+
+  /* Semáforo (rojo, amarillo y verde, siempre con ícono y texto). Contraste AA
+     sobre su fondo suave. */
+  --ok: #17803d;
+  --ok-soft: #e6f6ec;
+  --warn: #8a5a00;
+  --warn-bg: #fff4d6;
+  --bad: #b42318;
+  --bad-soft: #fdeceb;
+}
+
+/* Tema oscuro: por el sistema (si no se fijó "claro") o fijado a mano. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --background: #0b0a10;
+    --surface: #15131d;
+    --surface-2: #1d1a28;
+    --foreground: #f5f4fa;
+    --muted: #a3a1ad;
+    --line: #2a2638;
+    --tint: #1a1724;
+    --primary: var(--dbp-violet-300);
+    --primary-fg: #ffffff;
+    --accent: var(--dbp-teal-200);
+    --accent-strong: var(--dbp-teal-200);
+    --accent-soft: #0f2a29;
+    --accent-line: var(--dbp-teal-900);
+    --warn-soft: #1d0b3d;
+    --warn-line: #3b2370;
+    --star: var(--dbp-violet-300);
+    --star-off: #3a3646;
+                  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -18px rgb(0 0 0 / 0.8);
+    --ok: #6fd99a;
+    --ok-soft: #0f2a1b;
+    --warn: #f5c451;
+    --warn-bg: #2d2208;
+    --bad: #ff8a80;
+    --bad-soft: #3a1210;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0b0a10;
+  --surface: #15131d;
+  --surface-2: #1d1a28;
+  --foreground: #f5f4fa;
+  --muted: #a3a1ad;
+  --line: #2a2638;
+  --tint: #1a1724;
+  --primary: var(--dbp-violet-300);
+  --primary-fg: #ffffff;
+  --accent: var(--dbp-teal-200);
+  --accent-strong: var(--dbp-teal-200);
+  --accent-soft: #0f2a29;
+  --accent-line: var(--dbp-teal-900);
+  --warn-soft: #1d0b3d;
+  --warn-line: #3b2370;
+  --star: var(--dbp-violet-300);
+  --star-off: #3a3646;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -18px rgb(0 0 0 / 0.8);
+  --ok: #6fd99a;
+  --ok-soft: #0f2a1b;
+  --warn: #f5c451;
+  --warn-bg: #2d2208;
+  --bad: #ff8a80;
+  --bad-soft: #3a1210;
+}
+
+/* `dark:` sigue al tema elegido en la app (o al del sistema si es "Sistema"). */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-tint: var(--tint);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-star: var(--star);
+  --color-star-off: var(--star-off);
+
+
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+
+  --font-sans: "Quicksand Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Smooch Sans Variable", "Quicksand Variable", system-ui, sans-serif;
+}
+
+/* Forma de "hoja" del manual: esquinas redondeadas en diagonal. */
+@utility leaf {
+  border-radius: 0.375rem 1.5rem 0.375rem 1.5rem;
+}
+/* Tarjeta: superficie elevada, sin bordes pesados. */
+@utility card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow);
+}
+@utility leaf-sm {
+  border-radius: 0.25rem 0.875rem 0.25rem 0.875rem;
+}
+
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------------------------
+ * Movimiento: suave, etéreo y flotante. Todo se apaga con "reducir movimiento".
+ * ------------------------------------------------------------------------- */
+@theme {
+  --ease-float: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-fade-up: fade-up 0.32s var(--ease-float) both;
+  --animate-fade-in: fade-in 0.25s var(--ease-float) both;
+  --animate-pop: pop 0.35s var(--ease-float) both;
+  --animate-sheet: sheet-up 0.32s var(--ease-float) both;
+  --animate-breathe: breathe 6s ease-in-out infinite;
+  --animate-drift-a: drift-a 22s ease-in-out infinite;
+  --animate-drift-b: drift-b 28s ease-in-out infinite;
+  --animate-drift-c: drift-c 34s ease-in-out infinite;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop {
+    0% { opacity: 0; transform: scale(0.92); }
+    60% { opacity: 1; transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+  @keyframes sheet-up {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50% { transform: scale(1.025); opacity: 1; }
+  }
+  @keyframes drift-a {
+    0%, 100% { transform: translate(-10%, -6%) scale(1); }
+    50% { transform: translate(12%, 10%) scale(1.15); }
+  }
+  @keyframes drift-b {
+    0%, 100% { transform: translate(8%, 6%) scale(1.1); }
+    50% { transform: translate(-12%, -8%) scale(0.95); }
+  }
+  @keyframes drift-c {
+    0%, 100% { transform: translate(0, 10%) scale(0.9); }
+    50% { transform: translate(6%, -12%) scale(1.1); }
+  }
+}
+
+/* Escalonar entradas: style={{ "--i": n }} */
+.stagger {
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+
+/* Respuesta táctil al tocar botones */
+.press {
+  transition: transform 0.2s var(--ease-float), opacity 0.2s, background-color 0.3s, box-shadow 0.3s;
+}
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Esqueleto de carga: un brillo suave mientras llega la pantalla. */
+@utility skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--line) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+  border-radius: 1rem;
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+

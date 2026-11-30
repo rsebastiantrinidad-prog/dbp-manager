@@ -1,0 +1,44 @@
+// Configuración de Cloudflare Workers del manager.
+// Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+// Misma cuenta de Cloudflare que PoM, con su propio Worker y su propia base
+// (spec técnico, secciones 3 y 4).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Nombre del Worker: define la URL dbp-manager.<subdominio>.workers.dev
+  "name": "dbp-manager",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Sin URLs de vista previa por versión: la única puerta es la URL principal,
+  // protegida por Cloudflare Access.
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Base `real`. En el código se accede como env.DB.
+  // PENDIENTE: reemplazar database_id con el que devuelve
+  // `npx wrangler d1 create manager-db` (no es secreto). Para desarrollo local
+  // alcanza con este valor provisorio.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "manager-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Correr el Worker cerca de la D1 (lección de pom-app). Se ajusta a la región
+  // real de manager-db cuando se cree.
+  "placement": { "region": "aws:us-east-1" },
+  "vars": {
+    // `real` o `mock` (la base de ejemplo llega en el MVP-4).
+    "DATA_MODE": "real",
+    // Cloudflare Access. El dominio del equipo es el de la cuenta (el mismo que PoM);
+    // el AUD es el de la aplicación de Access del manager. PENDIENTE al crearla.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  },
+  "observability": { "enabled": true }
+}
