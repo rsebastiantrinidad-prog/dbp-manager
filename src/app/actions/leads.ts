@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAdmin, requireUserId } from "@/lib/auth/session";
 import { addInteraction, changeStage, createLead, getLeadCatalogs, setPause, updateLead } from "@/lib/db/leads";
 import { savePinnedMetrics } from "@/lib/db/metrics";
@@ -37,6 +38,7 @@ export async function saveLeadAction(_prev: FormState, fd: FormData): Promise<Fo
   const catalogs = await getLeadCatalogs();
   const parsed = parseLead(values, catalogs);
   if (!parsed.ok) return { ok: false, errors: parsed.errors, values };
+  let createdId: string | null = null;
   try {
     const id = leadIdOf(fd);
     if (id) {
@@ -45,12 +47,14 @@ export async function saveLeadAction(_prev: FormState, fd: FormData): Promise<Fo
       // El alta arranca en una etapa abierta; ganar o perder es un cambio de etapa.
       const stage = catalogs.stages.find((s) => s.key === values.stage_key && !s.is_terminal) ?? catalogs.stages.find((s) => !s.is_terminal);
       if (!stage) return { ok: false, errors: {}, message: "No hay etapas configuradas.", values };
-      await createLead(parsed.value, stage.key, userId);
+      createdId = await createLead(parsed.value, stage.key, userId);
     }
   } catch {
     return { ok: false, errors: {}, message: ERROR, values };
   }
   refresh();
+  // Después del alta se abre la ficha del lead nuevo (redirect va fuera del try).
+  if (createdId) redirect(`/comercial?tab=leads&lead=${createdId}`);
   return { ok: true, errors: {}, message: "Lead guardado.", savedAt: Date.now() };
 }
 

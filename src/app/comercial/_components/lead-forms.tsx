@@ -82,7 +82,6 @@ export function LeadForm({ leadId, defaults = {}, stages, origins, industries }:
           </Field>
         </div>
       </details>
-      {state.errors.company && <p className="text-xs font-semibold text-bad sm:col-span-2">{state.errors.company}</p>}
       <div className="flex items-center gap-3 sm:col-span-2">
         <SubmitButton>{leadId ? "Guardar cambios" : "Dar de alta"}</SubmitButton>
         <FormMessage state={state} />
