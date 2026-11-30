@@ -1,7 +1,21 @@
 "use client";
 
+import { useActionState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import type { ReactNode } from "react";
+import type { FormState } from "@/app/actions/okr";
+
+type ServerAction = (prev: FormState, fd: FormData) => Promise<FormState>;
+
+/**
+ * useActionState con un contador de respuestas. React reinicia el formulario
+ * después de cada envío y los selectores vuelven a su primera opción aunque
+ * tengan valor por defecto. Con `key={state.n}` el formulario se vuelve a
+ * montar y todos los campos toman lo enviado (si hubo error) o los valores
+ * guardados (si salió bien).
+ */
+export function useFormAction(action: ServerAction) {
+  return useActionState(async (prev: FormState, fd: FormData) => ({ ...(await action(prev, fd)), n: (prev.n ?? 0) + 1 }), { ok: false, errors: {} } as FormState);
+}
 
 export const inputClass =
   "w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted/70 focus:outline-2 focus:outline-offset-1 focus:outline-primary aria-invalid:border-bad";

@@ -25,7 +25,7 @@ import { isIsoDate, weekStart } from "@/lib/time";
 /**
  * `values` devuelve lo enviado cuando hay errores (React vacía el formulario
  * después de cada acción). `savedAt` cambia en cada guardado: sirve para vaciar los formularios de alta. */
-export type FormState = { ok: boolean; errors: Errors; message?: string; savedAt?: number; values?: Fields };
+export type FormState = { ok: boolean; errors: Errors; message?: string; savedAt?: number; values?: Fields; n?: number };
 
 const fields = (fd: FormData, names: string[]): Fields =>
   Object.fromEntries(names.map((n) => [n, typeof fd.get(n) === "string" ? (fd.get(n) as string) : null]));

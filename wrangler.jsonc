@@ -17,20 +17,17 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  // Base `real`. En el código se accede como env.DB.
-  // PENDIENTE: reemplazar database_id con el que devuelve
-  // `npx wrangler d1 create manager-db` (no es secreto). Para desarrollo local
-  // alcanza con este valor provisorio.
+  // Base `real`, creada el 2026-11-30 en ENAM (la misma región que pom-db).
+  // En el código se accede como env.DB. El id no es secreto.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "manager-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "8515080b-3e31-4099-98e9-8123b740ab19",
       "migrations_dir": "migrations"
     }
   ],
-  // Correr el Worker cerca de la D1 (lección de pom-app). Se ajusta a la región
-  // real de manager-db cuando se cree.
+  // Correr el Worker cerca de la D1 (ENAM, Newark), como en pom-app.
   "placement": { "region": "aws:us-east-1" },
   "vars": {
     // `real` o `mock` (la base de ejemplo llega en el MVP-4).

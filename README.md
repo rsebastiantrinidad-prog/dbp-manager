@@ -23,8 +23,10 @@ Worker (`dbp-manager`) y su propia base (`manager-db`).
 src/lib/time/        día, semana y Q en hora de Córdoba
 src/lib/money/       centavos, monedas y conversión
 src/lib/okr/         avance de KR, ritmo del Q y semáforo
-src/lib/commercial/  reglas de leads (MVP-1, paso 6)
-src/lib/import/      importación de Scrappy (MVP-1, paso 7)
+src/lib/commercial/  reglas de leads
+src/lib/finance/     reglas de Finanzas: caja, runway, tope de monotributo (MVP-2)
+src/lib/import/      importación de Scrappy
+src/lib/metrics/     catálogo fijo de métricas
 src/lib/db/          acceso a D1, solo del lado del servidor
 src/lib/auth/        verificación de Access y sesión
 src/app/             interfaz

@@ -11,6 +11,8 @@ interface NavItem {
   icon: LucideIcon;
   /** Etapa en la que llega el módulo, si todavía no está. */
   soon?: string;
+  /** Solo lo ve un admin. */
+  adminOnly?: boolean;
 }
 
 const MAIN: NavItem[] = [
@@ -18,7 +20,7 @@ const MAIN: NavItem[] = [
   { href: "/comercial", label: "Comercial", icon: Handshake },
   { href: "/marketing", label: "Marketing", icon: Megaphone, soon: "MVP-3" },
   { href: "/operaciones", label: "Operaciones", icon: Briefcase, soon: "MVP-3" },
-  { href: "/finanzas", label: "Finanzas", icon: Wallet, soon: "MVP-2" },
+  { href: "/finanzas", label: "Finanzas", icon: Wallet, adminOnly: true },
 ];
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
@@ -66,7 +68,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
         <Image src="/brand/dbp-isotipo-blanco.svg" alt="" width={28} height={28} className="hidden dark:block" priority />
         <span className="font-display text-2xl leading-none font-bold tracking-wide">Manager</span>
       </Link>
-      {MAIN.map((item) => (
+      {MAIN.filter((item) => isAdmin || !item.adminOnly).map((item) => (
         <Item key={item.href} item={item} pathname={pathname} />
       ))}
       {isAdmin && (

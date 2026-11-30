@@ -14,6 +14,12 @@ import { getDb } from "@/lib/db";
 import { commercialSettings, okrSettings, settingsStatement, toSettingsMap } from "@/lib/db/settings";
 import { getPinnedMetrics } from "@/lib/db/metrics";
 import { MAX_PINNED, METRICS } from "@/lib/metrics";
+import { financeSettings } from "@/lib/db/settings";
+import { getFinanceCatalogs, listAccountsForConfig } from "@/lib/db/finance";
+import { toggleAccountAction, toggleRecurringAction } from "@/app/actions/finance";
+import { formatMoney } from "@/lib/money";
+import { monthOf } from "@/lib/finance";
+import { AccountForm, CapForm, RecurringForm } from "./finance-forms";
 
 export const metadata: Metadata = { title: "Config" };
 
@@ -37,14 +43,19 @@ export default async function ConfigPage({ searchParams }: PageProps<"/config">)
   const current = quarterOf(todayCordoba());
   const quarter = resolveQuarter((await searchParams).q, current);
   const db = await getDb();
-  const [{ objectives, keyResults }, pinned, settingsRows] = await Promise.all([
+  const [{ objectives, keyResults }, pinned, settingsRows, finance, financeCats] = await Promise.all([
     getQuarterForConfig(quarter),
     getPinnedMetrics(),
     settingsStatement(db).all<{ key: string; value: string }>(),
+    listAccountsForConfig(),
+    getFinanceCatalogs(),
   ]);
   const map = toSettingsMap(settingsRows.results);
   const okr = okrSettings(map);
   const commercial = commercialSettings(map);
+  const fin = financeSettings(map);
+  const categoryLabel = (kind: string, key: string) =>
+    (kind === "income" ? financeCats.catalogs.incomeCategories : financeCats.catalogs.expenseCategories).find((c) => c.key === key)?.label ?? key;
   const pinnedRows = METRICS.map((m, i) => {
     const p = pinned.find((x) => x.metric_key === m.key);
     const target = p?.target_value ?? null;
@@ -159,6 +170,75 @@ export default async function ConfigPage({ searchParams }: PageProps<"/config">)
       <section className="card p-5">
         <PinnedMetricsForm rows={pinnedRows} max={MAX_PINNED} />
       </section>
+
+      <h2 className="font-display mt-10 mb-3 text-2xl font-bold tracking-wide" id="finanzas">
+        Finanzas
+      </h2>
+      <div className="flex flex-col gap-5">
+        <section className="card p-5">
+          <h3 className="mb-3 text-lg font-bold">Tope de monotributo</h3>
+          <CapForm cap={fin.cap} yellow={fin.capThresholds.yellow} red={fin.capThresholds.red} months={fin.capMonthsWarning} />
+        </section>
+        <section className="card p-5">
+          <h3 className="mb-1 text-lg font-bold">Cuentas</h3>
+          <p className="mb-3 text-sm text-muted">El saldo inicial es el que tenía la cuenta ese día; los movimientos anteriores no se suman.</p>
+          <ul className="flex flex-col divide-y divide-line">
+            {finance.accounts.map((a) => (
+              <li key={a.id} className={`py-3 ${a.disabled_at ? "opacity-60" : ""}`}>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="font-semibold">
+                    {a.name} <span className="text-xs text-muted">· saldo inicial {formatMoney(a.opening_balance, a.currency, { decimals: false })} al {a.opening_date}</span>
+                    {a.disabled_at && <span className="text-xs text-muted"> (dada de baja)</span>}
+                  </p>
+                  <ToggleButton action={toggleAccountAction} id={a.id} disabled={Boolean(a.disabled_at)} label={`${a.disabled_at ? "Restaurar" : "Dar de baja"} la cuenta ${a.name}`} />
+                </div>
+                {!a.disabled_at && (
+                  <details>
+                    <summary className="cursor-pointer text-xs font-semibold text-accent-strong">Editar cuenta</summary>
+                    <div className="mt-3">
+                      <AccountForm account={a} />
+                    </div>
+                  </details>
+                )}
+              </li>
+            ))}
+          </ul>
+          <details className="mt-3 rounded-xl bg-tint p-3">
+            <summary className="cursor-pointer text-sm font-semibold">Agregar cuenta</summary>
+            <div className="mt-3">
+              <AccountForm />
+            </div>
+          </details>
+        </section>
+        <section className="card p-5">
+          <h3 className="mb-1 text-lg font-bold">Movimientos recurrentes</h3>
+          <p className="mb-3 text-sm text-muted">Cada mes generan su movimiento pendiente (por ejemplo, la cuota del monotributo o una suscripción).</p>
+          <ul className="mb-3 flex flex-col divide-y divide-line">
+            {finance.recurrings.length === 0 && <li className="py-2 text-sm text-muted">Sin recurrentes todavía.</li>}
+            {finance.recurrings.map((r) => (
+              <li key={r.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${r.disabled_at ? "opacity-60" : ""}`}>
+                <p className="text-sm">
+                  <span className="font-semibold">{r.description}</span> · {r.kind === "income" ? "Ingreso" : "Egreso"} de {formatMoney(r.amount, r.currency, { decimals: false })} el día {r.day_of_month} · {categoryLabel(r.kind, r.category_key)} · desde {r.start_month}
+                  {r.end_month ? ` hasta ${r.end_month}` : ""}
+                  {r.disabled_at && " (dado de baja)"}
+                </p>
+                <ToggleButton action={toggleRecurringAction} id={r.id} disabled={Boolean(r.disabled_at)} label={`${r.disabled_at ? "Restaurar" : "Dar de baja"} ${r.description}`} />
+              </li>
+            ))}
+          </ul>
+          <details className="rounded-xl bg-tint p-3">
+            <summary className="cursor-pointer text-sm font-semibold">Agregar recurrente</summary>
+            <div className="mt-3">
+              <RecurringForm
+                accounts={finance.accounts.filter((a) => !a.disabled_at).map((a) => ({ id: a.id, name: a.name }))}
+                incomeCategories={financeCats.catalogs.incomeCategories}
+                expenseCategories={financeCats.catalogs.expenseCategories}
+                month={monthOf(todayCordoba())}
+              />
+            </div>
+          </details>
+        </section>
+      </div>
 
       <h2 className="font-display mt-10 mb-3 text-2xl font-bold tracking-wide" id="ajustes">
         Ajustes

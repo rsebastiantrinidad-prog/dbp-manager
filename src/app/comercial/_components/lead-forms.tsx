@@ -1,12 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { addInteractionAction, anonymizeAction, changeStageAction, pauseAction, saveLeadAction } from "@/app/actions/leads";
 import type { FormState } from "@/app/actions/okr";
-import { Field, FormMessage, SubmitButton, inputClass } from "@/app/_components/form";
+import { Field, FormMessage, SubmitButton, inputClass, useFormAction } from "@/app/_components/form";
 import { INTERACTION_LABEL, INTERACTION_TYPES, PRIORITY_LABEL, type CatalogOption, type Stage } from "@/lib/commercial";
 
-const INITIAL: FormState = { ok: false, errors: {} };
 type Defaults = Record<string, string | number | null | undefined>;
 
 const pick = (state: FormState, name: string, fallback: string | number | null | undefined) => state.values?.[name] ?? (fallback == null ? "" : String(fallback));
@@ -46,11 +45,11 @@ function Select({ state, name, label, defaults, prefix, options, empty, classNam
 
 /** Alta y edición de un lead. Alcanza con empresa o contacto, y el origen. */
 export function LeadForm({ leadId, defaults = {}, stages, origins, industries }: { leadId?: string; defaults?: Defaults; stages: Stage[]; origins: CatalogOption[]; industries: CatalogOption[] }) {
-  const [state, action] = useActionState(saveLeadAction, INITIAL);
+  const [state, action] = useFormAction(saveLeadAction);
   const p = leadId ? `lead-${leadId}` : "lead-new";
   const common = { state, defaults, prefix: p };
   return (
-    <form action={action} key={leadId ? undefined : (state.savedAt ?? 0)} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} key={state.n ?? 0} className="grid gap-3 sm:grid-cols-2">
       {leadId && <input type="hidden" name="lead_id" value={leadId} />}
       <Input {...common} name="company" label="Empresa" maxLength={200} />
       <Input {...common} name="contact_name" label="Contacto" maxLength={200} />
@@ -94,11 +93,11 @@ export function LeadForm({ leadId, defaults = {}, stages, origins, industries }:
 }
 
 export function InteractionForm({ leadId, today }: { leadId: string; today: string }) {
-  const [state, action] = useActionState(addInteractionAction, INITIAL);
+  const [state, action] = useFormAction(addInteractionAction);
   const p = `int-${leadId}`;
   const common = { state, defaults: { date: today, type: "call" }, prefix: p };
   return (
-    <form action={action} key={state.savedAt ?? 0} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} key={state.n ?? 0} className="grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="lead_id" value={leadId} />
       <Input {...common} name="date" label="Fecha" type="date" max={today} />
       <Select {...common} name="type" label="Tipo" options={INTERACTION_TYPES.map((t) => ({ key: t, label: INTERACTION_LABEL[t] }))} />
@@ -116,16 +115,16 @@ export function InteractionForm({ leadId, today }: { leadId: string; today: stri
 }
 
 export function StageForm({ leadId, current, stages }: { leadId: string; current: string; stages: Stage[] }) {
-  const [state, action] = useActionState(changeStageAction, INITIAL);
-  const [stage, setStage] = useState(current);
+  const [state, action] = useFormAction(changeStageAction);
+  const [stage, setStage] = useState(state.values?.stage_key ?? current);
   const lost = stages.find((s) => s.key === stage);
   const needsReason = Boolean(lost?.is_terminal) && (lost?.probability ?? 0) === 0;
   const p = `stage-${leadId}`;
   return (
-    <form action={action} className="flex flex-wrap items-end gap-3">
+    <form action={action} key={state.n ?? 0} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="lead_id" value={leadId} />
       <Field label="Etapa" name={`${p}-key`} error={state.errors.stage_key}>
-        <select id={`${p}-key`} name="stage_key" value={stage} onChange={(e) => setStage(e.target.value)} className={inputClass}>
+        <select id={`${p}-key`} name="stage_key" defaultValue={stage} onChange={(e) => setStage(e.target.value)} className={inputClass}>
           {stages.map((s) => (
             <option key={s.key} value={s.key}>
               {s.label}
@@ -145,10 +144,10 @@ export function StageForm({ leadId, current, stages }: { leadId: string; current
 }
 
 export function PauseForm({ leadId, paused, today }: { leadId: string; paused: boolean; today: string }) {
-  const [state, action] = useActionState(pauseAction, INITIAL);
+  const [state, action] = useFormAction(pauseAction);
   const p = `pause-${leadId}`;
   return (
-    <form action={action} className="flex flex-wrap items-end gap-3">
+    <form action={action} key={state.n ?? 0} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="lead_id" value={leadId} />
       {paused ? (
         <input type="hidden" name="action" value="resume" />
@@ -164,10 +163,10 @@ export function PauseForm({ leadId, paused, today }: { leadId: string; paused: b
 }
 
 export function AnonymizeForm({ leadId }: { leadId: string }) {
-  const [state, action] = useActionState(anonymizeAction, INITIAL);
+  const [state, action] = useFormAction(anonymizeAction);
   const id = `anon-${leadId}`;
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} key={state.n ?? 0} className="flex flex-col gap-3">
       <input type="hidden" name="lead_id" value={leadId} />
       <p className="text-sm text-muted">
         Para un pedido de supresión del titular (Ley 25.326). Se vacían empresa, contacto, teléfono, mail, dirección, notas y los

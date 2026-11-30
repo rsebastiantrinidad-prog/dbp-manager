@@ -1,11 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { saveKeyResultAction, saveObjectiveAction, type FormState } from "@/app/actions/okr";
-import { Field, FormMessage, SubmitButton, inputClass } from "@/app/_components/form";
+import { Field, FormMessage, SubmitButton, inputClass, useFormAction } from "@/app/_components/form";
 import { KR_TYPE_LABEL, VERTICALS, VERTICAL_LABEL, type Vertical } from "@/lib/okr/forms";
 
-const INITIAL: FormState = { ok: false, errors: {} };
 
 /** Valor a mostrar: lo enviado si hubo error, si no el guardado. */
 const pick = (state: FormState, name: string, fallback: string | number | null | undefined) => state.values?.[name] ?? (fallback == null ? "" : String(fallback));
@@ -22,11 +21,11 @@ export interface ObjectiveDefaults {
 }
 
 export function ObjectiveForm({ quarter, defaults = {}, idPrefix }: { quarter: string; defaults?: ObjectiveDefaults; idPrefix: string }) {
-  const [state, action] = useActionState(saveObjectiveAction, INITIAL);
+  const [state, action] = useFormAction(saveObjectiveAction);
   const id = (name: string) => `${idPrefix}-${name}`;
   return (
     // La key fuerza a vaciar el formulario de alta después de guardar.
-    <form action={action} className="grid gap-3 md:grid-cols-[1fr_12rem_6rem]" key={defaults.id ? undefined : (state.savedAt ?? 0)}>
+    <form action={action} key={state.n ?? 0} className="grid gap-3 md:grid-cols-[1fr_12rem_6rem]">
       {defaults.id && <input type="hidden" name="id" value={defaults.id} />}
       <input type="hidden" name="quarter" value={quarter} />
       <Field label="Objetivo" name={id("title")} error={state.errors.title}>
@@ -67,19 +66,19 @@ export interface KeyResultDefaults {
 }
 
 export function KeyResultForm({ objectiveId, defaults = {}, idPrefix }: { objectiveId: string; defaults?: KeyResultDefaults; idPrefix: string }) {
-  const [state, action] = useActionState(saveKeyResultAction, INITIAL);
-  const [type, setType] = useState<"numeric" | "yesno">(defaults.type === "yesno" ? "yesno" : "numeric");
+  const [state, action] = useFormAction(saveKeyResultAction);
+  const [type, setType] = useState<"numeric" | "yesno">((state.values?.type ?? defaults.type) === "yesno" ? "yesno" : "numeric");
   // Si el servidor devolvió errores, se vuelve a pintar con lo enviado.
   const id = (name: string) => `${idPrefix}-${name}`;
   return (
-    <form action={action} className="grid gap-3 md:grid-cols-6" key={defaults.id ? undefined : (state.savedAt ?? 0)}>
+    <form action={action} key={state.n ?? 0} className="grid gap-3 md:grid-cols-6">
       {defaults.id && <input type="hidden" name="id" value={defaults.id} />}
       <input type="hidden" name="objective_id" value={objectiveId} />
       <Field label="Key Result" name={id("title")} error={state.errors.title} className="md:col-span-4">
         <input id={id("title")} name="title" defaultValue={pick(state, "title", defaults.title)} required maxLength={200} className={inputClass} {...invalid(state, "title", id("title"))} />
       </Field>
       <Field label="Tipo" name={id("type")} error={state.errors.type} className="md:col-span-1">
-        <select id={id("type")} name="type" value={type} onChange={(e) => setType(e.target.value as "numeric" | "yesno")} className={inputClass}>
+        <select id={id("type")} name="type" defaultValue={type} onChange={(e) => setType(e.target.value as "numeric" | "yesno")} className={inputClass}>
           <option value="numeric">{KR_TYPE_LABEL.numeric}</option>
           <option value="yesno">{KR_TYPE_LABEL.yesno}</option>
         </select>

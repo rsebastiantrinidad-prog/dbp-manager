@@ -1,17 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
-import { saveNoteAction, updateKrAction, type FormState } from "@/app/actions/okr";
-import { Field, FormMessage, SubmitButton, inputClass } from "./form";
+import { saveNoteAction, updateKrAction } from "@/app/actions/okr";
+import { Field, FormMessage, SubmitButton, inputClass, useFormAction } from "./form";
 
-const INITIAL: FormState = { ok: false, errors: {} };
 
 /** "Actualizar" un KR manual: valor nuevo (numérico) o cumplido (sí/no), con nota opcional. */
 export function KrUpdateForm({ id, type, current, isDone, unit }: { id: string; type: "numeric" | "yesno"; current: number | null; isDone: boolean; unit: string | null }) {
-  const [state, action] = useActionState(updateKrAction, INITIAL);
+  const [state, action] = useFormAction(updateKrAction);
   const f = (n: string) => `kr-${id}-${n}`;
   return (
-    <form action={action} className="mt-3 grid gap-3 rounded-xl bg-tint p-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
+    <form action={action} key={state.n ?? 0} className="mt-3 grid gap-3 rounded-xl bg-tint p-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
       <input type="hidden" name="id" value={id} />
       {type === "numeric" ? (
         <Field label={`Valor actual${unit ? ` (${unit})` : ""}`} name={f("value")} error={state.errors.value}>
@@ -39,9 +37,9 @@ export function KrUpdateForm({ id, type, current, isDone, unit }: { id: string; 
 }
 
 export function WeeklyNoteForm({ weekStart, body }: { weekStart: string; body: string }) {
-  const [state, action] = useActionState(saveNoteAction, INITIAL);
+  const [state, action] = useFormAction(saveNoteAction);
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form action={action} key={state.n ?? 0} className="flex flex-col gap-2">
       <input type="hidden" name="week_start" value={weekStart} />
       <label htmlFor="weekly-note" className="sr-only">
         Notas de la semana

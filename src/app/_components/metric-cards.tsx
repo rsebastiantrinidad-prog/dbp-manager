@@ -7,16 +7,19 @@ import type { IsoDate } from "@/lib/time";
 import type { Thresholds } from "@/lib/okr";
 import { StatusLight } from "./status-light";
 
-function format(value: number | null, kind: "count" | "money" | "percent", currency?: "ARS" | "USD") {
+function format(value: number | null, kind: "count" | "money" | "percent" | "months", currency?: "ARS" | "USD") {
   if (value == null) return "—";
+  if (kind === "months") return `${formatNumber(Math.round(value * 10) / 10)} meses`;
   if (kind === "money") return formatMoney(value, currency ?? "ARS", { decimals: false });
   if (kind === "percent") return `${formatNumber(Math.round(value))}%`;
   return formatNumber(value);
 }
 
 /** Tarjetas de métricas ancladas: valor, meta, variación y semáforo si hay meta. */
-export function MetricCards({ pinned, values, today, thresholds }: { pinned: PinnedMetric[]; values: Record<string, MetricValue>; today: IsoDate; thresholds?: Thresholds }) {
-  const cards = pinned.map((p) => ({ p, def: metricByKey(p.metric_key), v: values[p.metric_key] })).filter((c) => c.def && c.v);
+export function MetricCards({ pinned, values, today, thresholds, isAdmin = false }: { pinned: PinnedMetric[]; values: Record<string, MetricValue>; today: IsoDate; thresholds?: Thresholds; isAdmin?: boolean }) {
+  const cards = pinned
+    .map((p) => ({ p, def: metricByKey(p.metric_key), v: values[p.metric_key] }))
+    .filter((c) => c.def && c.v && (isAdmin || !c.def.adminOnly));
   if (cards.length === 0) return null;
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
@@ -38,8 +41,8 @@ export function MetricCards({ pinned, values, today, thresholds }: { pinned: Pin
               {delta != null && (
                 <span className={`inline-flex items-center gap-0.5 font-semibold ${better == null ? "" : better ? "text-ok" : "text-bad"}`}>
                   <Arrow aria-hidden className="size-3.5" />
-                  {delta > 0 ? "+" : ""}
-                  {formatNumber(delta)} <span className="sr-only">contra la semana anterior</span>
+                  {delta > 0 ? "+" : d.format === "money" ? "−" : ""}
+                  {d.format === "money" ? formatMoney(Math.abs(delta), value.currency ?? "ARS", { decimals: false }) : formatNumber(delta)} <span className="sr-only">contra el período anterior</span>
                 </span>
               )}
               {value.note && <span>{value.note}</span>}

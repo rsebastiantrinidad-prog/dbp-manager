@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { CircleX, Clock, PauseCircle } from "lucide-react";
+import { CircleX, Clock, Gauge, PauseCircle } from "lucide-react";
 
-export type AttentionKind = "kr_red" | "kr_stale" | "followup_overdue" | "stalled" | "resume";
+export type AttentionKind = "kr_red" | "kr_stale" | "followup_overdue" | "stalled" | "resume" | "collection_overdue" | "payment_overdue" | "cap_near" | "cap_months";
 
 export interface AttentionEntry {
   kind: AttentionKind;
@@ -17,6 +17,10 @@ const ICON: Record<AttentionKind, { Icon: typeof CircleX; className: string; lab
   kr_stale: { Icon: Clock, className: "text-warn", label: "Desactualizado" },
   stalled: { Icon: Clock, className: "text-warn", label: "Frenado" },
   resume: { Icon: PauseCircle, className: "text-warn", label: "Para retomar" },
+  collection_overdue: { Icon: CircleX, className: "text-bad", label: "Cobro vencido" },
+  payment_overdue: { Icon: CircleX, className: "text-bad", label: "Pago vencido" },
+  cap_near: { Icon: Gauge, className: "text-warn", label: "Tope cerca" },
+  cap_months: { Icon: Gauge, className: "text-warn", label: "Tope cerca" },
 };
 
 /** "Necesitan atención": ícono y texto, nunca solo color. */

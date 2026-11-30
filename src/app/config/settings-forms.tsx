@@ -1,12 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import { savePinnedAction } from "@/app/actions/leads";
 import { saveSettingsAction } from "@/app/actions/settings";
-import type { FormState } from "@/app/actions/okr";
-import { Field, FormMessage, SubmitButton, inputClass } from "@/app/_components/form";
+import { Field, FormMessage, SubmitButton, inputClass, useFormAction } from "@/app/_components/form";
+import type { MetricFormat } from "@/lib/metrics";
 
-const INITIAL: FormState = { ok: false, errors: {} };
 
 export interface SettingsDefaults {
   reference_rate_usd_ars: number | null;
@@ -29,9 +27,9 @@ const FIELDS: { name: keyof SettingsDefaults; label: string; hint?: string }[] =
 ];
 
 export function SettingsForm({ defaults }: { defaults: SettingsDefaults }) {
-  const [state, action] = useActionState(saveSettingsAction, INITIAL);
+  const [state, action] = useFormAction(saveSettingsAction);
   return (
-    <form action={action} className="grid gap-3 md:grid-cols-2">
+    <form action={action} key={state.n ?? 0} className="grid gap-3 md:grid-cols-2">
       {FIELDS.map((f) => (
         <Field key={f.name} label={f.label} name={`set-${f.name}`} error={state.errors[f.name]} hint={f.hint}>
           <input
@@ -56,7 +54,7 @@ export interface PinnedRow {
   key: string;
   label: string;
   help: string;
-  format: "count" | "money" | "percent";
+  format: MetricFormat;
   pinned: boolean;
   sort: number;
   /** Meta en unidades (los montos, en pesos o dólares, no en centavos). */
@@ -64,9 +62,9 @@ export interface PinnedRow {
 }
 
 export function PinnedMetricsForm({ rows, max }: { rows: PinnedRow[]; max: number }) {
-  const [state, action] = useActionState(savePinnedAction, INITIAL);
+  const [state, action] = useFormAction(savePinnedAction);
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} key={state.n ?? 0} className="flex flex-col gap-3">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[36rem] text-sm">
           <thead className="text-left text-xs text-muted">
@@ -95,7 +93,7 @@ export function PinnedMetricsForm({ rows, max }: { rows: PinnedRow[]; max: numbe
                     name={`target_${r.key}`}
                     inputMode="decimal"
                     defaultValue={r.target ?? ""}
-                    placeholder={r.format === "percent" ? "%" : r.format === "money" ? "Monto" : "Sin meta"}
+                    placeholder={r.format === "percent" ? "%" : r.format === "money" ? "Monto" : r.format === "months" ? "Meses" : "Sin meta"}
                     aria-label={`Meta de ${r.label}`}
                     className={inputClass}
                     aria-invalid={state.errors[`target_${r.key}`] ? true : undefined}

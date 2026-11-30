@@ -76,3 +76,20 @@ export async function saveSettings(values: Record<string, unknown>, by: string):
   }
   if (statements.length) await db.batch(statements);
 }
+
+export interface FinanceSettings {
+  /** Tope anual de la categoría de monotributo, en centavos de pesos. */
+  cap: number | null;
+  capThresholds: { yellow: number; red: number };
+  capMonthsWarning: number;
+}
+
+export function financeSettings(map: SettingsMap): FinanceSettings {
+  const t = (map.cap_thresholds ?? {}) as { yellow?: unknown; red?: unknown };
+  const cap = map.monotributo_cap;
+  return {
+    cap: typeof cap === "number" && cap > 0 ? cap : null,
+    capThresholds: { yellow: num(t.yellow, 80), red: num(t.red, 95) },
+    capMonthsWarning: num(map.cap_months_warning, 3),
+  };
+}

@@ -23,3 +23,20 @@ INSERT OR IGNORE INTO lead_stage_history (id, lead_id, from_stage, to_stage, at,
   ('01DEVHIS000000000000000001', '01DEVLEAD00000000000000002', 'contactado', 'reunion', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 days'), 'owner'),
   ('01DEVHIS000000000000000002', '01DEVLEAD00000000000000001', 'reunion', 'propuesta', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-6 days'), 'owner'),
   ('01DEVHIS000000000000000003', '01DEVLEAD00000000000000001', 'contactado', 'reunion', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-12 days'), 'owner');
+
+-- Finanzas (inventado). Saldos iniciales hace 6 meses y movimientos en esos meses.
+UPDATE accounts SET opening_balance = 150000000, opening_date = date('now', '-3 hours', 'start of month', '-6 months') WHERE id = 'acc_banco_ars' AND opening_balance = 0;
+UPDATE accounts SET opening_balance = 200000, opening_date = date('now', '-3 hours', 'start of month', '-6 months') WHERE id = 'acc_usd' AND opening_balance = 0;
+
+INSERT OR IGNORE INTO transactions (id, kind, amount, currency, rate, amount_ars, category_key, account_id, counterparty, description, status, date, expected_date, settled_date, invoice_number, created_by, updated_by) VALUES
+  ('01DEVTX0000000000000000001', 'income',  80000000, 'ARS', NULL, 80000000, 'consultoria', 'acc_banco_ars', 'Cliente Demo A (demo)', 'Consultoría mensual', 'settled', date('now','-3 hours','start of month','-5 months','+4 days'), NULL, date('now','-3 hours','start of month','-5 months','+10 days'), 'C-0001-00000001', 'owner', 'owner'),
+  ('01DEVTX0000000000000000002', 'income',  95000000, 'ARS', NULL, 95000000, 'proyectos',   'acc_banco_ars', 'Cliente Demo B (demo)', 'Proyecto de automatización', 'settled', date('now','-3 hours','start of month','-3 months','+2 days'), NULL, date('now','-3 hours','start of month','-3 months','+15 days'), 'C-0001-00000002', 'owner', 'owner'),
+  ('01DEVTX0000000000000000003', 'income', 120000000, 'ARS', NULL,120000000, 'consultoria', 'acc_mp',        'Cliente Demo A (demo)', 'Consultoría', 'settled', date('now','-3 hours','start of month','-1 months','+3 days'), NULL, date('now','-3 hours','start of month','-1 months','+8 days'), 'C-0001-00000003', 'owner', 'owner'),
+  ('01DEVTX0000000000000000004', 'income',  60000000, 'ARS', NULL, 60000000, 'capacitaciones','acc_banco_ars','Cliente Demo C (demo)', 'Taller', 'pending', date('now','-3 hours','-20 days'), date('now','-3 hours','-5 days'), NULL, 'C-0001-00000004', 'owner', 'owner'),
+  ('01DEVTX0000000000000000005', 'income',     50000, 'USD', 1200, 60000000, 'proyectos',   'acc_usd',       'Cliente Exterior (demo)', 'Desarrollo', 'pending', date('now','-3 hours','-2 days'), date('now','-3 hours','+12 days'), NULL, NULL, 'owner', 'owner'),
+  ('01DEVTX0000000000000000006', 'expense',  4500000, 'ARS', NULL,  4500000, 'herramientas','acc_mp',        'Software Demo (demo)', 'Suscripciones', 'settled', date('now','-3 hours','start of month','-2 months','+5 days'), NULL, date('now','-3 hours','start of month','-2 months','+5 days'), NULL, 'owner', 'owner'),
+  ('01DEVTX0000000000000000007', 'expense', 30000000, 'ARS', NULL, 30000000, 'retiros_dueno','acc_banco_ars', NULL, 'Retiro', 'settled', date('now','-3 hours','start of month','-1 months','+20 days'), NULL, date('now','-3 hours','start of month','-1 months','+20 days'), NULL, 'owner', 'owner'),
+  ('01DEVTX0000000000000000008', 'expense', 12000000, 'ARS', NULL, 12000000, 'honorarios',  'acc_banco_ars', 'Diseñadora Demo (demo)', 'Diseño', 'settled', date('now','-3 hours','start of month','-3 months','+12 days'), NULL, date('now','-3 hours','start of month','-3 months','+12 days'), NULL, 'owner', 'owner');
+
+INSERT OR IGNORE INTO recurring_transactions (id, kind, amount, currency, category_key, account_id, counterparty, description, day_of_month, start_month, created_by, updated_by) VALUES
+  ('01DEVREC000000000000000001', 'expense', 3500000, 'ARS', 'impuestos', 'acc_banco_ars', 'ARCA', 'Monotributo (demo)', 20, strftime('%Y-%m', 'now', '-3 hours', 'start of month', '-2 months'), 'owner', 'owner');

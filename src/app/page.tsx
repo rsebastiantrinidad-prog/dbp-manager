@@ -7,7 +7,9 @@ import { buildDashView } from "@/lib/okr/dash";
 import { getCommercialData } from "@/lib/db/leads";
 import { getPinnedMetrics } from "@/lib/db/metrics";
 import { attentionItems, leadName, weekPeriod } from "@/lib/commercial";
-import { computeCommercialMetrics } from "@/lib/metrics";
+import { computeCommercialMetrics, computeFinanceMetrics } from "@/lib/metrics";
+import { getFinanceData } from "@/lib/db/finance";
+import { capStatus, financeAttention } from "@/lib/finance";
 import { VERTICAL_LABEL } from "@/lib/okr/forms";
 import { formatNumber, formatShortDate } from "@/lib/format";
 import { isoWeekNumber, quarterLabel, quarterOf, todayCordoba, weekStart } from "@/lib/time";
@@ -36,6 +38,15 @@ export default async function DashPage({ searchParams }: PageProps<"/">) {
   const week = weekStart(today);
   const [data, commercial, pinned, session] = await Promise.all([getDashData(quarter, week), getCommercialData(today), getPinnedMetrics(), getSession()]);
   const view = buildDashView(quarter, today, data.objectives, data.keyResults, data.settings);
+  const isAdmin = session.status === "ok" && session.user.role === "admin";
+  // Finanzas solo la ve un admin (funcional 14.7).
+  const finance = isAdmin ? await getFinanceData(today) : null;
+  const financeMetrics = finance
+    ? computeFinanceMetrics(
+        { accounts: finance.accounts, transactions: finance.transactions, rateUsdArs: finance.commercial.rateUsdArs, cap: finance.settings.cap, capThresholds: finance.settings.capThresholds },
+        today,
+      )
+    : {};
   const metrics = computeCommercialMetrics(
     { ...commercial, stages: commercial.catalogs.stages, reference: commercial.settings.reference, rateUsdArs: commercial.settings.rateUsdArs },
     today,
@@ -48,13 +59,19 @@ export default async function DashPage({ searchParams }: PageProps<"/">) {
       key: `${a.kind}-${a.leadId}`,
       href: `/comercial?lead=${a.leadId}`,
     })),
+    ...(finance
+      ? financeAttention(finance.transactions, today, capStatus(finance.transactions, today, finance.settings.cap, finance.settings.capThresholds), finance.settings.capMonthsWarning).map((a) => ({
+          ...a,
+          key: `${a.kind}-${a.id}`,
+          href: a.kind.startsWith("cap") ? "/finanzas" : `/finanzas?tab=cobros&mov=${a.id}`,
+        }))
+      : []),
   ];
   // "Esta semana": seguimientos de leads activos de hoy al domingo.
   const weekEnd = weekPeriod(today).end;
   const thisWeek = commercial.leads
     .filter((l) => l.status === "active" && l.next_action_date != null && l.next_action_date >= today && l.next_action_date <= weekEnd)
     .sort((a, b) => a.next_action_date!.localeCompare(b.next_action_date!));
-  const isAdmin = session.status === "ok" && session.user.role === "admin";
   const configHref = quarter === current ? "/config" : `/config?q=${quarter}`;
 
   return (
@@ -66,7 +83,7 @@ export default async function DashPage({ searchParams }: PageProps<"/">) {
       </PageHeader>
 
       <div className="mb-6">
-        <MetricCards pinned={pinned} values={metrics} today={today} thresholds={data.settings.thresholds} />
+        <MetricCards pinned={pinned} values={{ ...metrics, ...financeMetrics }} today={today} thresholds={data.settings.thresholds} isAdmin={isAdmin} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
