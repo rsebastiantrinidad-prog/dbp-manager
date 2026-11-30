@@ -105,7 +105,7 @@ export default async function ComercialPage({ searchParams }: PageProps<"/comerc
       )}
 
       {typeof params.lead === "string" && (
-        <LeadPanel id={params.lead} closeHref={closeHref} today={today} stages={catalogs.stages} origins={catalogs.origins} industries={catalogs.industries} />
+        <LeadPanel id={params.lead} isAdmin={isAdmin} closeHref={closeHref} today={today} stages={catalogs.stages} origins={catalogs.origins} industries={catalogs.industries} />
       )}
       {params.nuevo === "1" && <NewLeadPanel closeHref={closeHref} stages={catalogs.stages} origins={catalogs.origins} industries={catalogs.industries} />}
     </>
@@ -270,7 +270,7 @@ function LeadsTab({
             <li key={`${c.group}-${c.value}`}>
               <Link
                 href={hrefWith(params, { [c.group]: asList(params[c.group]).filter((v) => v !== c.value), lead: undefined })}
-                className="press inline-flex items-center gap-1 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-strong"
+                className="press inline-flex items-center gap-1 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-ink"
                 aria-label={`Quitar filtro ${c.label}`}
               >
                 {c.label} <X aria-hidden className="size-3" />

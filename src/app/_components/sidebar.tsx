@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Briefcase, Handshake, LayoutDashboard, Megaphone, Settings, Wallet, type LucideIcon } from "lucide-react";
+import { Briefcase, Download, Handshake, LayoutDashboard, Megaphone, Settings, Wallet, type LucideIcon } from "lucide-react";
 
 interface NavItem {
   href: string;
@@ -70,7 +70,8 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
         <Item key={item.href} item={item} pathname={pathname} />
       ))}
       {isAdmin && (
-        <div className="md:mt-auto md:border-t md:border-line md:pt-3">
+        <div className="flex gap-1 md:mt-auto md:flex-col md:border-t md:border-line md:pt-3">
+          <Item item={{ href: "/exportar", label: "Exportar", icon: Download }} pathname={pathname} />
           <Item item={{ href: "/config", label: "Config", icon: Settings }} pathname={pathname} />
         </div>
       )}

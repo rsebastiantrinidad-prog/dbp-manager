@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { addInteractionAction, changeStageAction, pauseAction, saveLeadAction } from "@/app/actions/leads";
+import { addInteractionAction, anonymizeAction, changeStageAction, pauseAction, saveLeadAction } from "@/app/actions/leads";
 import type { FormState } from "@/app/actions/okr";
 import { Field, FormMessage, SubmitButton, inputClass } from "@/app/_components/form";
 import { INTERACTION_LABEL, INTERACTION_TYPES, PRIORITY_LABEL, type CatalogOption, type Stage } from "@/lib/commercial";
@@ -159,6 +159,28 @@ export function PauseForm({ leadId, paused, today }: { leadId: string; paused: b
       )}
       <SubmitButton variant="ghost">{paused ? "Retomar ahora" : "Pausar"}</SubmitButton>
       <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function AnonymizeForm({ leadId }: { leadId: string }) {
+  const [state, action] = useActionState(anonymizeAction, INITIAL);
+  const id = `anon-${leadId}`;
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <input type="hidden" name="lead_id" value={leadId} />
+      <p className="text-sm text-muted">
+        Para un pedido de supresión del titular (Ley 25.326). Se vacían empresa, contacto, teléfono, mail, dirección, notas y los
+        resúmenes de las interacciones, también en el historial de cambios. Se conservan fechas, etapas y tipos de interacción.
+        <strong className="text-bad"> No se puede deshacer.</strong>
+      </p>
+      <Field label="Escribí ANONIMIZAR para confirmar" name={id} error={state.errors.confirm}>
+        <input id={id} name="confirm" autoComplete="off" className={inputClass} aria-invalid={state.errors.confirm ? true : undefined} />
+      </Field>
+      <div className="flex items-center gap-3">
+        <SubmitButton variant="ghost">Anonimizar lead</SubmitButton>
+        <FormMessage state={state} />
+      </div>
     </form>
   );
 }

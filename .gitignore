@@ -46,3 +46,6 @@ next-env.d.ts
 .dev.vars*
 !.dev.vars.example
 !.env.example
+
+# axe para la revisión de accesibilidad local (npm run a11y:prepare)
+/public/axe.min.js

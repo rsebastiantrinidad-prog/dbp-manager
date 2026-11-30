@@ -101,7 +101,7 @@ export function Importer({ stageLabels }: { stageLabels: Record<string, string> 
               <p className="text-sm">leads nuevos</p>
             </li>
             <li className="rounded-xl bg-accent-soft p-3">
-              <p className="font-display text-3xl font-bold text-accent-strong">{plan.update.length}</p>
+              <p className="font-display text-3xl font-bold text-accent-ink">{plan.update.length}</p>
               <p className="text-sm">se actualizan</p>
             </li>
             <li className="rounded-xl bg-surface-2 p-3">

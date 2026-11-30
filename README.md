@@ -55,14 +55,9 @@ npm run typecheck
 npm run lint
 ```
 
-## Primer despliegue (pendiente)
+## Despliegue
 
-1. Revisar en el panel de Cloudflare cuántas bases D1 y Cron Triggers usa la cuenta.
-2. `npx wrangler d1 create manager-db` y copiar el `database_id` en `wrangler.jsonc`.
-3. Crear la aplicación de Access para `dbp-manager.<subdominio>.workers.dev` con la
-   política "Cloudflare account" y copiar el AUD y el dominio del equipo en `vars`.
-4. `npm run db:migrate:remote` y `npm run deploy`.
-5. Entrar: la primera identidad reclama al dueño y queda como admin.
+Ver [docs/despliegue.md](docs/despliegue.md). Accesibilidad: [docs/accesibilidad.md](docs/accesibilidad.md).
 
 Antes de cada migración en `real`: exportación SQL fechada fuera del repo
 (`npx wrangler d1 export manager-db --remote --output ../respaldos/manager-AAAA-MM-DD.sql`).

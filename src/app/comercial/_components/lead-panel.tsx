@@ -5,7 +5,7 @@ import { INTERACTION_LABEL, PRIORITY_LABEL, STATUS_LABEL, leadName, leadProbabil
 import { formatMoney } from "@/lib/money";
 import { formatShortDate } from "@/lib/format";
 import type { IsoDate } from "@/lib/time";
-import { InteractionForm, LeadForm, PauseForm, StageForm } from "./lead-forms";
+import { AnonymizeForm, InteractionForm, LeadForm, PauseForm, StageForm } from "./lead-forms";
 
 function Panel({ title, closeHref, children }: { title: string; closeHref: string; children: React.ReactNode }) {
   return (
@@ -59,8 +59,10 @@ export async function LeadPanel({
   stages,
   origins,
   industries,
+  isAdmin,
 }: {
   id: string;
+  isAdmin: boolean;
   closeHref: string;
   today: IsoDate;
   stages: Stage[];
@@ -170,6 +172,11 @@ export async function LeadPanel({
               industries={industries}
             />
           </Section>
+          {isAdmin && (
+            <Section title="Anonimizar (pedido de supresión)">
+              <AnonymizeForm leadId={lead.id} />
+            </Section>
+          )}
         </>
       )}
 

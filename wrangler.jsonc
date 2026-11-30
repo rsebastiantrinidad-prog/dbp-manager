@@ -36,8 +36,9 @@
     // `real` o `mock` (la base de ejemplo llega en el MVP-4).
     "DATA_MODE": "real",
     // Cloudflare Access. El dominio del equipo es el de la cuenta (el mismo que PoM);
-    // el AUD es el de la aplicación de Access del manager. PENDIENTE al crearla.
-    "ACCESS_TEAM_DOMAIN": "",
+    // el AUD es el de la aplicación de Access del manager. PENDIENTE al crearla
+    // (docs/despliegue.md). Sin AUD nadie puede entrar.
+    "ACCESS_TEAM_DOMAIN": "hidden-glitter-4888.cloudflareaccess.com",
     "ACCESS_AUD": ""
   },
   "observability": { "enabled": true }

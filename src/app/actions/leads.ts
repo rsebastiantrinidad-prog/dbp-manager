@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireUserId } from "@/lib/auth/session";
-import { addInteraction, changeStage, createLead, getLeadCatalogs, setPause, updateLead } from "@/lib/db/leads";
+import { addInteraction, anonymizeLead, changeStage, createLead, getLeadCatalogs, setPause, updateLead } from "@/lib/db/leads";
 import { savePinnedMetrics } from "@/lib/db/metrics";
 import { LEAD_FIELDS, parseInteraction, parseLead, parsePause, parseStageChange } from "@/lib/commercial/forms";
 import { MAX_PINNED, METRICS } from "@/lib/metrics";
@@ -130,4 +130,21 @@ export async function savePinnedAction(_prev: FormState, fd: FormData): Promise<
   revalidatePath("/config");
   revalidatePath("/comercial");
   return { ok: true, errors: {}, message: "Métricas guardadas.", savedAt: Date.now() };
+}
+
+/** Anonimiza un lead (pedido de supresión). No se puede deshacer: pide escribir ANONIMIZAR. */
+export async function anonymizeAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const id = leadIdOf(fd);
+  if (!id) return { ok: false, errors: {}, message: NOT_FOUND };
+  if (String(fd.get("confirm") ?? "").trim().toUpperCase() !== "ANONIMIZAR") {
+    return { ok: false, errors: { confirm: "Escribí ANONIMIZAR para confirmar." } };
+  }
+  try {
+    if (!(await anonymizeLead(id, admin.id))) return { ok: false, errors: {}, message: NOT_FOUND };
+  } catch {
+    return { ok: false, errors: {}, message: ERROR };
+  }
+  refresh();
+  return { ok: true, errors: {}, message: "Lead anonimizado.", savedAt: Date.now() };
 }

@@ -39,6 +39,7 @@
   --accent: var(--dbp-teal);
   --accent-strong: #11817b; /* turquesa más oscuro para texto chico sobre blanco */
   --accent-soft: var(--dbp-teal-50);
+  --accent-ink: var(--dbp-teal-900); /* texto sobre accent-soft */
   --accent-line: var(--dbp-teal-200);
   --warn-soft: var(--dbp-lavender);
   --warn-line: var(--dbp-violet-300);
@@ -49,7 +50,7 @@
 
   /* Semáforo (rojo, amarillo y verde, siempre con ícono y texto). Contraste AA
      sobre su fondo suave. */
-  --ok: #17803d;
+  --ok: #146c34;
   --ok-soft: #e6f6ec;
   --warn: #8a5a00;
   --warn-bg: #fff4d6;
@@ -69,10 +70,12 @@
     --line: #2a2638;
     --tint: #1a1724;
     --primary: var(--dbp-violet-300);
-    --primary-fg: #ffffff;
+    --primary-fg: #0b0a10; /* texto oscuro sobre el violeta claro: contraste AA */
     --accent: var(--dbp-teal-200);
     --accent-strong: var(--dbp-teal-200);
     --accent-soft: #0f2a29;
+  --accent-ink: var(--dbp-teal-200);
+    --accent-ink: var(--dbp-teal-200);
     --accent-line: var(--dbp-teal-900);
     --warn-soft: #1d0b3d;
     --warn-line: #3b2370;
@@ -97,10 +100,11 @@
   --line: #2a2638;
   --tint: #1a1724;
   --primary: var(--dbp-violet-300);
-  --primary-fg: #ffffff;
+  --primary-fg: #0b0a10; /* texto oscuro sobre el violeta claro: contraste AA */
   --accent: var(--dbp-teal-200);
   --accent-strong: var(--dbp-teal-200);
   --accent-soft: #0f2a29;
+  --accent-ink: var(--dbp-teal-200);
   --accent-line: var(--dbp-teal-900);
   --warn-soft: #1d0b3d;
   --warn-line: #3b2370;
@@ -140,6 +144,7 @@
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
   --color-accent-line: var(--accent-line);
   --color-warn-soft: var(--warn-soft);
   --color-warn-line: var(--warn-line);

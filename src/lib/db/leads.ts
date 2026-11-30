@@ -222,3 +222,30 @@ export async function setPause(leadId: string, change: PauseChange, by: string):
   ]);
   return true;
 }
+
+/** Campos personales que se vacían al anonimizar. Fechas, etapas y tipos se conservan. */
+export const PERSONAL_FIELDS = [
+  "company", "contact_name", "role", "phone", "email", "origin_detail", "pain", "notes", "lost_reason",
+  "tags", "address", "maps_url", "next_action_text", "external_id",
+] as const;
+
+/**
+ * Anonimiza un lead (pedido de supresión): vacía sus datos personales, los
+ * resúmenes de sus interacciones y los valores del historial de cambios.
+ */
+export async function anonymizeLead(leadId: string, by: string): Promise<boolean> {
+  const db = await getDb();
+  const before = await findLead(db, leadId);
+  if (!before || before.anonymized_at) return false;
+  const now = nowIso();
+  const sets = PERSONAL_FIELDS.map((f) => (f === "tags" ? "tags = '[]'" : `${f} = NULL`)).join(", ");
+  await db.batch([
+    db.prepare(`UPDATE leads SET ${sets}, anonymized_at = ?, updated_at = ?, updated_by = ? WHERE id = ?`).bind(now, now, by, leadId),
+    db.prepare("UPDATE interactions SET summary = NULL, updated_at = ?, updated_by = ? WHERE lead_id = ?").bind(now, by, leadId),
+    db.prepare("UPDATE change_log SET old_value = NULL, new_value = NULL, reason = 'Anonimizado' WHERE entity = 'lead' AND entity_id = ?").bind(leadId),
+    db
+      .prepare("INSERT INTO change_log (id, entity, entity_id, field, old_value, new_value, reason, changed_at, changed_by) VALUES (?, 'lead', ?, 'anonymized_at', NULL, ?, 'Pedido de supresión', ?, ?)")
+      .bind(ulid(), leadId, now, now, by),
+  ]);
+  return true;
+}
