@@ -9,6 +9,11 @@ import { toggleKeyResultAction, toggleObjectiveAction } from "@/app/actions/okr"
 import { PageHeader, EmptyState } from "../_components/page-header";
 import { QuarterNav, resolveQuarter } from "../_components/quarter-nav";
 import { KeyResultForm, ObjectiveForm } from "./okr-forms";
+import { PinnedMetricsForm, SettingsForm } from "./settings-forms";
+import { getDb } from "@/lib/db";
+import { commercialSettings, okrSettings, settingsStatement, toSettingsMap } from "@/lib/db/settings";
+import { getPinnedMetrics } from "@/lib/db/metrics";
+import { MAX_PINNED, METRICS } from "@/lib/metrics";
 
 export const metadata: Metadata = { title: "Config" };
 
@@ -31,7 +36,28 @@ export default async function ConfigPage({ searchParams }: PageProps<"/config">)
   }
   const current = quarterOf(todayCordoba());
   const quarter = resolveQuarter((await searchParams).q, current);
-  const { objectives, keyResults } = await getQuarterForConfig(quarter);
+  const db = await getDb();
+  const [{ objectives, keyResults }, pinned, settingsRows] = await Promise.all([
+    getQuarterForConfig(quarter),
+    getPinnedMetrics(),
+    settingsStatement(db).all<{ key: string; value: string }>(),
+  ]);
+  const map = toSettingsMap(settingsRows.results);
+  const okr = okrSettings(map);
+  const commercial = commercialSettings(map);
+  const pinnedRows = METRICS.map((m, i) => {
+    const p = pinned.find((x) => x.metric_key === m.key);
+    const target = p?.target_value ?? null;
+    return {
+      key: m.key,
+      label: m.label,
+      help: m.help,
+      format: m.format,
+      pinned: Boolean(p),
+      sort: p?.sort ?? i,
+      target: target != null && m.format === "money" ? target / 100 : target,
+    };
+  });
 
   return (
     <>
@@ -119,13 +145,37 @@ export default async function ConfigPage({ searchParams }: PageProps<"/config">)
           );
         })}
 
-        <section className="card leaf p-5">
+        <section className="card leaf p-5" id="nuevo-objetivo">
           <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
             <Plus aria-hidden className="size-5" /> {objectives.length ? "Agregar otro objetivo" : "Cargar el primer objetivo"}
           </h3>
           <ObjectiveForm quarter={quarter} idPrefix="new-objective" />
         </section>
       </div>
+
+      <h2 className="font-display mt-10 mb-3 text-2xl font-bold tracking-wide" id="metricas">
+        Métricas ancladas
+      </h2>
+      <section className="card p-5">
+        <PinnedMetricsForm rows={pinnedRows} max={MAX_PINNED} />
+      </section>
+
+      <h2 className="font-display mt-10 mb-3 text-2xl font-bold tracking-wide" id="ajustes">
+        Ajustes
+      </h2>
+      <section className="card p-5">
+        <SettingsForm
+          defaults={{
+            reference_rate_usd_ars: commercial.rateUsdArs,
+            weekly_worked_leads_goal: commercial.weeklyGoal,
+            lead_stalled_days: commercial.stalledDays,
+            kr_stale_days: okr.krStaleDays,
+            yesno_warning_days: okr.yesnoWarningDays,
+            threshold_yellow: okr.thresholds.yellow,
+            threshold_red: okr.thresholds.red,
+          }}
+        />
+      </section>
     </>
   );
 }

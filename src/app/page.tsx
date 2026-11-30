@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { CircleX, Clock, Plus } from "lucide-react";
+import { Clock, Plus } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
 import { getDashData } from "@/lib/db/okr";
-import { buildDashView, type AttentionItem } from "@/lib/okr/dash";
+import { buildDashView } from "@/lib/okr/dash";
+import { getCommercialData } from "@/lib/db/leads";
+import { getPinnedMetrics } from "@/lib/db/metrics";
+import { attentionItems, leadName, weekPeriod } from "@/lib/commercial";
+import { computeCommercialMetrics } from "@/lib/metrics";
 import { VERTICAL_LABEL } from "@/lib/okr/forms";
 import { formatNumber, formatShortDate } from "@/lib/format";
 import { isoWeekNumber, quarterLabel, quarterOf, todayCordoba, weekStart } from "@/lib/time";
@@ -12,8 +16,8 @@ import { QuarterNav, resolveQuarter } from "./_components/quarter-nav";
 import { StatusLight } from "./_components/status-light";
 import { ProgressBar } from "./_components/progress-bar";
 import { KrUpdateForm, WeeklyNoteForm } from "./_components/dash-forms";
-
-const ATTENTION_ICON: Record<AttentionItem["kind"], typeof CircleX> = { kr_red: CircleX, kr_stale: Clock };
+import { MetricCards } from "./_components/metric-cards";
+import { AttentionList, type AttentionEntry } from "./_components/attention-list";
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -30,8 +34,26 @@ export default async function DashPage({ searchParams }: PageProps<"/">) {
   const current = quarterOf(today);
   const quarter = resolveQuarter((await searchParams).q, current);
   const week = weekStart(today);
-  const [data, session] = await Promise.all([getDashData(quarter, week), getSession()]);
+  const [data, commercial, pinned, session] = await Promise.all([getDashData(quarter, week), getCommercialData(today), getPinnedMetrics(), getSession()]);
   const view = buildDashView(quarter, today, data.objectives, data.keyResults, data.settings);
+  const metrics = computeCommercialMetrics(
+    { ...commercial, stages: commercial.catalogs.stages, reference: commercial.settings.reference, rateUsdArs: commercial.settings.rateUsdArs },
+    today,
+  );
+  // "Necesitan atención": lo del Q y lo que aporta cada vertical (en el MVP-1, Comercial).
+  const attention: AttentionEntry[] = [
+    ...view.attention.map((a) => ({ ...a, key: `${a.kind}-${a.id}` })),
+    ...attentionItems(commercial.leads, today, commercial.settings.stalledDays).map((a) => ({
+      ...a,
+      key: `${a.kind}-${a.leadId}`,
+      href: `/comercial?lead=${a.leadId}`,
+    })),
+  ];
+  // "Esta semana": seguimientos de leads activos de hoy al domingo.
+  const weekEnd = weekPeriod(today).end;
+  const thisWeek = commercial.leads
+    .filter((l) => l.status === "active" && l.next_action_date != null && l.next_action_date >= today && l.next_action_date <= weekEnd)
+    .sort((a, b) => a.next_action_date!.localeCompare(b.next_action_date!));
   const isAdmin = session.status === "ok" && session.user.role === "admin";
   const configHref = quarter === current ? "/config" : `/config?q=${quarter}`;
 
@@ -42,6 +64,10 @@ export default async function DashPage({ searchParams }: PageProps<"/">) {
         <span>Semana {isoWeekNumber(today)}</span>
         {view.isCurrent && <span>· Ritmo esperado {Math.round(view.pace)}%</span>}
       </PageHeader>
+
+      <div className="mb-6">
+        <MetricCards pinned={pinned} values={metrics} today={today} thresholds={data.settings.thresholds} />
+      </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section aria-labelledby="objetivos" className="flex flex-col gap-4">
@@ -115,34 +141,29 @@ export default async function DashPage({ searchParams }: PageProps<"/">) {
               </article>
             ))
           )}
-          <p className="text-xs text-muted">
-            Las tarjetas de métricas y los proyectos en curso se suman con Comercial (paso 6) y con la lectura de Linear (MVP-3).
-          </p>
+          <p className="text-xs text-muted">Los proyectos en curso se suman con la lectura de Linear (MVP-3).</p>
         </section>
 
         <aside className="flex flex-col gap-6">
           <Panel title="Necesitan atención">
-            {view.attention.length === 0 ? (
-              <p className="text-sm text-muted">Nada pendiente por ahora.</p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {view.attention.map((a) => {
-                  const Icon = ATTENTION_ICON[a.kind];
-                  return (
-                    <li key={`${a.kind}-${a.id}`} className="flex gap-2">
-                      <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${a.kind === "kr_red" ? "text-bad" : "text-warn"}`} />
-                      <div>
-                        <p className="text-sm font-semibold">{a.title}</p>
-                        <p className="text-xs text-muted">{a.detail}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            <AttentionList items={attention} />
           </Panel>
           <Panel title="Esta semana">
-            <p className="text-sm text-muted">Los seguimientos de leads que vencen esta semana aparecen acá cuando esté Comercial.</p>
+            {thisWeek.length === 0 ? (
+              <p className="text-sm text-muted">No hay seguimientos para lo que queda de la semana.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {thisWeek.map((l) => (
+                  <li key={l.id} className="text-sm">
+                    <span className="mr-2 inline-block w-14 font-semibold">{l.next_action_date === today ? "Hoy" : formatShortDate(l.next_action_date)}</span>
+                    <Link href={`/comercial?lead=${l.id}`} className="font-semibold hover:underline">
+                      {leadName(l)}
+                    </Link>
+                    {l.next_action_text && <span className="block pl-16 text-xs text-muted">{l.next_action_text}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
           <Panel title="Notas de la semana">
             <WeeklyNoteForm weekStart={week} body={data.note?.body ?? ""} />
