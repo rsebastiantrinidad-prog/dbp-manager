@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { CircleCheck, CircleX, TriangleAlert, Upload } from "lucide-react";
 import { applyImportAction, previewImportAction, type PreviewResult } from "@/app/actions/import";
+import { Driver } from "@/app/_components/driver";
 
 const STATUS_LABEL: Record<string, string> = { active: "Activo", paused: "Pausado", won: "Ganado", lost: "Perdido" };
 const FIELD_LABEL: Record<string, string> = {
@@ -120,7 +121,7 @@ export function Importer({ stageLabels }: { stageLabels: Record<string, string> 
           {plan.create.length > 0 && (
             <details open={plan.create.length <= 20}>
               <summary className="cursor-pointer text-sm font-semibold">Nuevos ({plan.create.length})</summary>
-              <ul className="mt-2 max-h-72 overflow-y-auto text-sm">
+              <ul className="mt-2 text-sm">
                 {plan.create.map((c) => (
                   <li key={c.line} className="border-b border-line py-1">
                     {c.name} <span className="text-muted">· {stageLabels[c.stage] ?? c.stage} · {STATUS_LABEL[c.status]}</span>
@@ -132,7 +133,7 @@ export function Importer({ stageLabels }: { stageLabels: Record<string, string> 
           {plan.update.length > 0 && (
             <details>
               <summary className="cursor-pointer text-sm font-semibold">Se actualizan ({plan.update.length})</summary>
-              <ul className="mt-2 max-h-72 overflow-y-auto text-sm">
+              <ul className="mt-2 text-sm">
                 {plan.update.map((u) => (
                   <li key={u.name} className="border-b border-line py-1">
                     <span className="font-semibold">{u.name}</span>
@@ -147,7 +148,7 @@ export function Importer({ stageLabels }: { stageLabels: Record<string, string> 
           {plan.skipped.length > 0 && (
             <details>
               <summary className="cursor-pointer text-sm font-semibold">Se omiten ({plan.skipped.length})</summary>
-              <ul className="mt-2 max-h-72 overflow-y-auto text-sm">
+              <ul className="mt-2 text-sm">
                 {plan.skipped.map((s) => (
                   <li key={`${s.line}-${s.name}`} className="border-b border-line py-1">
                     Fila {s.line}: {s.name} <span className="text-muted">· {s.reason}</span>
@@ -179,7 +180,8 @@ export function Importer({ stageLabels }: { stageLabels: Record<string, string> 
       )}
 
       {phase.kind === "done" && (
-        <section role="status" className="card flex flex-col gap-2 p-5">
+        <section role="status" className="card flex flex-col items-start gap-2 p-5 sm:flex-row sm:items-center">
+          <div className="flex flex-1 flex-col gap-2">
           <p className="flex items-center gap-2 font-semibold text-ok">
             <CircleCheck aria-hidden className="size-5" /> Importación terminada
           </p>
@@ -189,6 +191,8 @@ export function Importer({ stageLabels }: { stageLabels: Record<string, string> 
           <Link href="/comercial?tab=leads&origin=scrappy" className="text-sm font-semibold text-accent-strong underline">
             Ver los leads de Scrappy
           </Link>
+          </div>
+          <Driver name="logro" size={260} className="w-52 shrink-0" />
         </section>
       )}
     </div>

@@ -16,5 +16,4 @@ await new Promise((res) => { const s = document.createElement("script"); s.src =
 
 4. Repetir con el sistema en modo oscuro.
 
-Última revisión: 2026-11-30 (con Finanzas, Operaciones y Marketing), sin violaciones en modo claro y oscuro, después de ajustar el verde de estado,
-el texto turquesa sobre fondo turquesa claro y el texto sobre el violeta en modo oscuro.
+Última revisión: 2026-12-02, con el diseño turquesa (tema claro y oscuro) y los Drivers: sin violaciones en las 10 pantallas principales.

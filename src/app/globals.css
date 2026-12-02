@@ -25,31 +25,54 @@
   --dbp-gray: #666666;
   --dbp-gray-dark: #4d4d4d;
 
-  /* Tokens semánticos: modo claro */
+  /* Tokens semánticos: modo claro. Turquesa como color base de la interfaz y
+     violeta como acento (ítem activo, foco, marcas de ritmo). Contrastes AA
+     verificados (ver docs/accesibilidad.md). */
   color-scheme: light;
-  --background: #fbfaff;
+  --background: #f2faf9;
   --surface: #ffffff;
-  --surface-2: #f3f1fb;
-  --foreground: #16131f;
-  --muted: var(--dbp-gray);
-  --line: #e7e4f3;
-  --tint: #f3f1fb;
-  --primary: var(--dbp-violet);
+  --surface-2: #e9f6f4;
+  --foreground: #0e2524;
+  --muted: #4a6463;
+  --line: #d6ebe8;
+  --tint: #eef8f6;
+  --primary: #0e7a74; /* turquesa de acción: texto blanco encima con AA */
   --primary-fg: #ffffff;
   --accent: var(--dbp-teal);
-  --accent-strong: #11817b; /* turquesa más oscuro para texto chico sobre blanco */
+  --accent-strong: #0b6f6a; /* turquesa para texto chico sobre blanco */
   --accent-soft: var(--dbp-teal-50);
-  --accent-ink: var(--dbp-teal-900); /* texto sobre accent-soft */
+  --accent-ink: #134a47; /* texto sobre accent-soft */
   --accent-line: var(--dbp-teal-200);
+  --violet: var(--dbp-violet);
+  --violet-fg: #ffffff;
+  --violet-soft: #efe7fd;
+  --violet-ink: #5a17c4;
   --warn-soft: var(--dbp-lavender);
   --warn-line: var(--dbp-violet-300);
   --star: var(--dbp-violet);
   --star-off: var(--dbp-lavender);
+  --shadow: 0 1px 2px rgb(12 59 57 / 0.05), 0 12px 32px -18px rgb(12 59 57 / 0.25);
 
-  --shadow: 0 1px 2px rgb(50 15 106 / 0.04), 0 10px 30px -16px rgb(50 15 106 / 0.18);
+  /* Menú lateral y banda de bienvenida: turquesa profundo con brillo violeta. */
+  --sidebar-from: #0c3b39;
+  --sidebar-to: #0a2e2c;
+  --sidebar-fg: #e6f6f4;
+  --sidebar-muted: #9cc9c4;
+  --sidebar-line: rgb(255 255 255 / 0.1);
+  --sidebar-hover: rgb(255 255 255 / 0.08);
+  --hero: radial-gradient(120% 140% at 100% 0%, rgb(102 30 218 / 0.55) 0%, transparent 55%),
+    linear-gradient(120deg, #0c3b39 0%, #0e6d67 60%, #127f78 100%);
+  --hero-fg: #ffffff;
+  --hero-chip: rgb(255 255 255 / 0.14);
 
-  /* Semáforo (rojo, amarillo y verde, siempre con ícono y texto). Contraste AA
-     sobre su fondo suave. */
+  /* Gráficos (paleta validada con el script de dataviz: CVD, croma y 3:1). */
+  --chart-1: #11a098; /* turquesa */
+  --chart-2: #661eda; /* violeta */
+  --chart-muted: #9fb5b3; /* proyección y contexto */
+  --chart-grid: #e1eeec;
+  --chart-track: #e9f4f2;
+
+  /* Semáforo (rojo, amarillo y verde, siempre con ícono y texto). */
   --ok: #146c34;
   --ok-soft: #e6f6ec;
   --warn: #8a5a00;
@@ -58,30 +81,48 @@
   --bad-soft: #fdeceb;
 }
 
-/* Tema oscuro: por el sistema (si no se fijó "claro") o fijado a mano. */
+/* Tema oscuro: por el sistema (si no se fijó "claro") o elegido a mano. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --background: #0b0a10;
-    --surface: #15131d;
-    --surface-2: #1d1a28;
-    --foreground: #f5f4fa;
-    --muted: #a3a1ad;
-    --line: #2a2638;
-    --tint: #1a1724;
-    --primary: var(--dbp-violet-300);
-    --primary-fg: #0b0a10; /* texto oscuro sobre el violeta claro: contraste AA */
-    --accent: var(--dbp-teal-200);
+    --background: #061413;
+    --surface: #0b201e;
+    --surface-2: #102b28;
+    --foreground: #e8f6f4;
+    --muted: #94b8b4;
+    --line: #1a3a37;
+    --tint: #0a1c1a;
+    --primary: #5fd4cb;
+    --primary-fg: #062220;
+    --accent: #2cc3b9;
     --accent-strong: var(--dbp-teal-200);
-    --accent-soft: #0f2a29;
-  --accent-ink: var(--dbp-teal-200);
-    --accent-ink: var(--dbp-teal-200);
-    --accent-line: var(--dbp-teal-900);
+    --accent-soft: #0c2f2c;
+    --accent-ink: #9fe7e1;
+    --accent-line: #1d5551;
+    --violet: #7440e0;
+    --violet-fg: #ffffff;
+    --violet-soft: #251645;
+    --violet-ink: #cdb6fa;
     --warn-soft: #1d0b3d;
     --warn-line: #3b2370;
     --star: var(--dbp-violet-300);
-    --star-off: #3a3646;
-                  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -18px rgb(0 0 0 / 0.8);
+    --star-off: #2a3a38;
+    --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -18px rgb(0 0 0 / 0.8);
+    --sidebar-from: #04110f;
+    --sidebar-to: #030c0b;
+    --sidebar-fg: #e6f6f4;
+    --sidebar-muted: #8fb9b4;
+    --sidebar-line: rgb(255 255 255 / 0.07);
+    --sidebar-hover: rgb(255 255 255 / 0.06);
+    --hero: radial-gradient(120% 140% at 100% 0%, rgb(116 64 224 / 0.5) 0%, transparent 55%),
+      linear-gradient(120deg, #082826 0%, #0b4d49 60%, #0e5e59 100%);
+    --hero-fg: #ffffff;
+    --hero-chip: rgb(255 255 255 / 0.12);
+    --chart-1: #18a7a0;
+    --chart-2: #9163ea;
+    --chart-muted: #4a6a67;
+    --chart-grid: #173733;
+    --chart-track: #12302d;
     --ok: #6fd99a;
     --ok-soft: #0f2a1b;
     --warn: #f5c451;
@@ -92,25 +133,44 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #0b0a10;
-  --surface: #15131d;
-  --surface-2: #1d1a28;
-  --foreground: #f5f4fa;
-  --muted: #a3a1ad;
-  --line: #2a2638;
-  --tint: #1a1724;
-  --primary: var(--dbp-violet-300);
-  --primary-fg: #0b0a10; /* texto oscuro sobre el violeta claro: contraste AA */
-  --accent: var(--dbp-teal-200);
+  --background: #061413;
+  --surface: #0b201e;
+  --surface-2: #102b28;
+  --foreground: #e8f6f4;
+  --muted: #94b8b4;
+  --line: #1a3a37;
+  --tint: #0a1c1a;
+  --primary: #5fd4cb;
+  --primary-fg: #062220;
+  --accent: #2cc3b9;
   --accent-strong: var(--dbp-teal-200);
-  --accent-soft: #0f2a29;
-  --accent-ink: var(--dbp-teal-200);
-  --accent-line: var(--dbp-teal-900);
+  --accent-soft: #0c2f2c;
+  --accent-ink: #9fe7e1;
+  --accent-line: #1d5551;
+  --violet: #7440e0;
+  --violet-fg: #ffffff;
+  --violet-soft: #251645;
+  --violet-ink: #cdb6fa;
   --warn-soft: #1d0b3d;
   --warn-line: #3b2370;
   --star: var(--dbp-violet-300);
-  --star-off: #3a3646;
-  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -18px rgb(0 0 0 / 0.8);
+  --star-off: #2a3a38;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -18px rgb(0 0 0 / 0.8);
+  --sidebar-from: #04110f;
+  --sidebar-to: #030c0b;
+  --sidebar-fg: #e6f6f4;
+  --sidebar-muted: #8fb9b4;
+  --sidebar-line: rgb(255 255 255 / 0.07);
+  --sidebar-hover: rgb(255 255 255 / 0.06);
+  --hero: radial-gradient(120% 140% at 100% 0%, rgb(116 64 224 / 0.5) 0%, transparent 55%),
+    linear-gradient(120deg, #082826 0%, #0b4d49 60%, #0e5e59 100%);
+  --hero-fg: #ffffff;
+  --hero-chip: rgb(255 255 255 / 0.12);
+  --chart-1: #18a7a0;
+  --chart-2: #9163ea;
+  --chart-muted: #4a6a67;
+  --chart-grid: #173733;
+  --chart-track: #12302d;
   --ok: #6fd99a;
   --ok-soft: #0f2a1b;
   --warn: #f5c451;
@@ -146,6 +206,21 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
   --color-accent-line: var(--accent-line);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-line: var(--sidebar-line);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-hero-fg: var(--hero-fg);
+  --color-hero-chip: var(--hero-chip);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-muted: var(--chart-muted);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-track: var(--chart-track);
+  --color-violet: var(--violet);
+  --color-violet-fg: var(--violet-fg);
+  --color-violet-soft: var(--violet-soft);
+  --color-violet-ink: var(--violet-ink);
   --color-warn-soft: var(--warn-soft);
   --color-warn-line: var(--warn-line);
   --color-star: var(--star);
@@ -171,8 +246,23 @@
 @utility card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 1.25rem;
+  border-radius: 1rem;
   box-shadow: var(--shadow);
+}
+/* Menú lateral: turquesa profundo de la marca. */
+@utility sidebar {
+  background: linear-gradient(180deg, var(--sidebar-from), var(--sidebar-to));
+  color: var(--sidebar-fg);
+  /* En el celular es una fila deslizable: sin barra de scroll visible. */
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* Banda de bienvenida del Dash: degradé turquesa con brillo violeta. */
+@utility hero {
+  background: var(--hero);
+  color: var(--hero-fg);
 }
 @utility leaf-sm {
   border-radius: 0.25rem 0.875rem 0.25rem 0.875rem;
@@ -270,3 +360,60 @@ body {
   to { background-position: -200% 0; }
 }
 
+/* Foco visible en violeta (acento de marca), siempre. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+
+/* Ilustraciones de los Drivers: bordes que se funden con la superficie. */
+.driver-art {
+  -webkit-mask-image: radial-gradient(75% 75% at 50% 50%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(75% 75% at 50% 50%, #000 62%, transparent 100%);
+}
+
+/* Gráficos: la marca bajo el puntero se aclara (respuesta al hover). */
+[data-tip] {
+  transition: opacity 0.15s;
+}
+.chart:hover [data-tip]:not(:hover) {
+  opacity: 0.55;
+}
+
+/* Zoom de las tarjetas del Dash: el detalle aparece desde el centro. */
+.zoom-dialog[open] {
+  animation: zoom-in 0.24s var(--ease-float) both;
+}
+.zoom-dialog::backdrop {
+  background: rgb(4 17 15 / 0.55);
+  backdrop-filter: blur(3px);
+  animation: fade-in 0.2s ease both;
+}
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Dentro del zoom el contenido no lleva marco de tarjeta. */
+.zoom-body > .card {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+/* El zoom ya muestra título y pregunta: se ocultan los de la tarjeta interna (queda su leyenda). */
+.zoom-body > .card > header > div:first-child {
+  display: none;
+}
+.zoom-body > .card > header {
+  justify-content: flex-end;
+}

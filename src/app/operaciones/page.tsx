@@ -63,7 +63,7 @@ export default async function OperacionesPage({ searchParams }: PageProps<"/oper
   return (
     <>
       <PageHeader title="Operaciones" />
-      <nav aria-label="Solapas de Operaciones" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+      <nav aria-label="Solapas de Operaciones" className="mb-6 flex gap-1 flex-wrap border-b border-line">
         {TABS.map((t) => (
           <Link key={t.key} href={t.key === "resumen" ? "/operaciones" : `/operaciones?tab=${t.key}`} aria-current={tab === t.key ? "page" : undefined}
             className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold whitespace-nowrap ${tab === t.key ? "border-primary text-foreground" : "border-transparent text-muted hover:text-foreground"}`}>

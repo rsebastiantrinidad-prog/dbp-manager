@@ -79,7 +79,7 @@ export default async function ComercialPage({ searchParams }: PageProps<"/comerc
         </Link>
       </PageHeader>
 
-      <nav aria-label="Solapas de Comercial" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+      <nav aria-label="Solapas de Comercial" className="mb-6 flex gap-1 flex-wrap border-b border-line">
         {TABS.map((t) => (
           <Link
             key={t.key}
@@ -93,7 +93,7 @@ export default async function ComercialPage({ searchParams }: PageProps<"/comerc
       </nav>
 
       {leads.length === 0 && tab !== "leads" ? (
-        <EmptyState title="Todavía no hay leads">
+        <EmptyState title="Todavía no hay leads" driver="planificando">
           <p className="text-muted">Dalos de alta a mano con «Nuevo lead» o importalos desde Scrappy.</p>
         </EmptyState>
       ) : tab === "resumen" ? (
@@ -146,7 +146,7 @@ function Resumen({
                 <li key={r.stage.key} className="grid grid-cols-[9rem_1fr_7rem] items-center gap-3 text-sm">
                   <span className="font-semibold">{stageLabel(r.stage.key)}</span>
                   <span className="flex items-center gap-2">
-                    <span className="h-3 rounded-full bg-primary" style={{ width: `${(r.count / max) * 100}%`, minWidth: r.count ? "0.5rem" : 0 }} aria-hidden />
+                    <span className="data-bar h-3 rounded-full bg-primary" style={{ width: `${(r.count / max) * 100}%`, minWidth: r.count ? "0.5rem" : 0 }} aria-hidden />
                     <span className="font-semibold">{r.count}</span>
                   </span>
                   <span className="text-right text-muted">{r.cents ? formatMoney(r.cents, settings.reference, { decimals: false }) : "—"}</span>
@@ -248,7 +248,7 @@ function LeadsTab({
               {g.label}
               {asList(params[g.key]).length ? ` (${asList(params[g.key]).length})` : ""}
             </summary>
-            <fieldset className="absolute z-30 mt-1 flex max-h-72 min-w-48 flex-col gap-1 overflow-y-auto rounded-xl border border-line bg-surface p-3 shadow-lg">
+            <fieldset className="absolute z-30 mt-1 flex min-w-48 flex-col gap-1 rounded-xl border border-line bg-surface p-3 shadow-lg">
               <legend className="sr-only">{g.label}</legend>
               {g.options.map((o) => (
                 <label key={o.key} className="flex items-center gap-2 text-sm">

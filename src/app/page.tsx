@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { Clock, Plus } from "lucide-react";
+import { CalendarDays, CircleAlert, Clock, NotebookPen, Plus } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
 import { getDashData } from "@/lib/db/okr";
 import { buildDashView } from "@/lib/okr/dash";
@@ -16,22 +16,23 @@ import { capStatus, financeAttention } from "@/lib/finance";
 import { VERTICAL_LABEL } from "@/lib/okr/forms";
 import { formatNumber, formatShortDate } from "@/lib/format";
 import { isoWeekNumber, quarterLabel, quarterOf, todayCordoba, weekStart } from "@/lib/time";
-import { PageHeader, EmptyState } from "./_components/page-header";
+import { EmptyState } from "./_components/page-header";
 import { QuarterNav, resolveQuarter } from "./_components/quarter-nav";
 import { StatusLight } from "./_components/status-light";
 import { ProgressBar } from "./_components/progress-bar";
 import { KrUpdateForm, WeeklyNoteForm } from "./_components/dash-forms";
 import { MetricCards } from "./_components/metric-cards";
 import { AttentionList, type AttentionEntry } from "./_components/attention-list";
-
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="card p-5">
-      <h2 className="font-display mb-3 text-2xl font-bold tracking-wide">{title}</h2>
-      {children}
-    </section>
-  );
-}
+import { DashHero } from "./_components/dash-hero";
+import { AirCard, CashFlowCard, CoverageCard, FocusCard, FunnelCard, PulseStrip, TimelineCard, VisibilityCard, moneyShort, type VerticalPulse } from "./_components/command-center";
+import { MiniBars, MiniMeter, Sparkline } from "./_components/charts";
+import { ZoomTile } from "./_components/zoom";
+import { Collapsible } from "./_components/collapsible";
+import { AccordionItem } from "./_components/accordion";
+import { cashSeries, coverage, focusWeeks, funnelFlow, publishedWeeks, timeline, verticalHealth, winRate } from "@/lib/ceo";
+import { accountBalances, avgMonthlySpend, monthLabel, monthlySeries, projection, runway, totalCash } from "@/lib/finance";
+import { leadsBySource, weightedPipeline } from "@/lib/commercial";
+import { addDays } from "@/lib/time";
 
 export default async function DashPage({ searchParams }: PageProps<"/">) {
   await connection(); // "hoy" se calcula en cada pedido
@@ -41,7 +42,7 @@ export default async function DashPage({ searchParams }: PageProps<"/">) {
   const week = weekStart(today);
   const session = await getSession();
   const email = session.status === "ok" ? session.user.email : "";
-  const [data, commercial, pinned, work, focus] = await Promise.all([getDashData(quarter, week), getCommercialData(today), getPinnedMetrics(), getWorkData(), getFocus(email, today)]);
+  const [data, commercial, pinned, work, focus] = await Promise.all([getDashData(quarter, week), getCommercialData(today), getPinnedMetrics(), getWorkData(), getFocus(email, today, 8)]);
   const isAdmin = session.status === "ok" && session.user.role === "admin";
   const metrics = computeCommercialMetrics(
     { ...commercial, stages: commercial.catalogs.stages, reference: commercial.settings.reference, rateUsdArs: commercial.settings.rateUsdArs },
@@ -104,25 +105,185 @@ export default async function DashPage({ searchParams }: PageProps<"/">) {
     .sort((a, b) => a.next_action_date!.localeCompare(b.next_action_date!));
   const configHref = quarter === current ? "/config" : `/config?q=${quarter}`;
 
+  // --- Centro de mando ------------------------------------------------------
+  const kindsOf = (...k: string[]) => attention.filter((a) => k.includes(a.kind));
+  const pulse = (key: string, label: string, href: string, kinds: string[], serious: string[], headline: string): VerticalPulse => {
+    const items = kindsOf(...kinds);
+    return { key, label, href, items: items.length, health: verticalHealth(items.length, items.filter((a) => serious.includes(a.kind)).length), headline };
+  };
+  const redKrs = view.objectives.flatMap((o) => o.keyResults).filter((k) => k.light === "red").length;
+  const pipelineArs = weightedPipeline(commercial.leads, commercial.catalogs.stages, "ARS", commercial.settings.rateUsdArs).cents;
+  const win = winRate(commercial.history, commercial.catalogs.stages, today);
+  const pulses: VerticalPulse[] = [
+    pulse("okr", "Objetivos", "#objetivos", ["kr_red", "kr_stale"], ["kr_red"], view.objectives.length ? `${view.objectives.length} objetivos · ${redKrs} KR atrasados` : "Sin objetivos cargados para el Q"),
+    pulse("comercial", "Comercial", "/comercial", ["followup_overdue", "stalled", "resume"], ["followup_overdue"], `${commercial.leads.filter((l) => l.status === "active").length} leads activos · cierre ${win.rate == null ? "—" : `${Math.round(win.rate)}%`}`),
+    pulse("marketing", "Marketing", "/marketing", ["piece_late", "piece_unmeasured"], ["piece_late"], `${allMetrics.pieces_published_week?.value ?? 0} piezas publicadas esta semana`),
+    pulse("operaciones", "Operaciones", "/operaciones", ["project_late", "project_unclassified", "deliverable_overdue", "risk_high", "risk_review"], ["project_late", "deliverable_overdue", "risk_high"], `${projectsInProgress.length} proyectos en curso · ${projectsInProgress.filter((p) => p.late).length} atrasados`),
+    ...(finance
+      ? [pulse("finanzas", "Finanzas", "/finanzas", ["collection_overdue", "payment_overdue", "cap_near", "cap_months"], ["collection_overdue", "cap_months"], `Runway ${allMetrics.runway?.value == null ? "—" : `${(allMetrics.runway.value as number).toLocaleString("es-AR", { maximumFractionDigits: 1 })} meses`}`)]
+      : []),
+  ];
+  const fin = finance
+    ? (() => {
+        const rate = finance.commercial.rateUsdArs;
+        const spend = avgMonthlySpend(finance.transactions, today);
+        const cash = totalCash(accountBalances(finance.accounts, finance.transactions), rate);
+        const past = monthlySeries(finance.transactions, today, 6).map((m) => ({ ...m, projected: false }));
+        const ahead = projection(finance.transactions, finance.recurrings, today, rate, 3)
+          .slice(1)
+          .map((m) => ({ month: m.month, collected: m.income, expenses: m.expense, projected: true }));
+        return {
+          runway: runway(cash.cents, spend),
+          cash,
+          series: cashSeries(finance.accounts, finance.transactions, rate, today, 6),
+          flow: [...past, ...ahead],
+          coverage: coverage(finance.transactions, spend, pipelineArs, today),
+        };
+      })()
+    : null;
+  const focusByWeek = focusWeeks(focus.rows, today);
+  const pubWeeks = publishedWeeks(work.pieces, today);
+  const funnelSteps = funnelFlow(commercial.history, commercial.catalogs.stages, today);
+  const tl = timeline(work.projects, work.milestones, today);
+  const lateCount = tl.rows.filter((r) => r.late).length;
+  const soonEnd = addDays(today, 14);
+  const milestonesSoon = tl.rows.flatMap((r) => r.milestones).filter((m) => !m.done && m.date >= today && m.date <= soonEnd).length;
+  const milestonesByWeek = Array.from({ length: 8 }, (_, i) => {
+    const from = addDays(week, i * 7);
+    return tl.rows.flatMap((r) => r.milestones).filter((m) => !m.done && m.date >= from && m.date <= addDays(from, 6)).length;
+  });
+  const sectorsThisWeek = focus.focos
+    .map((f) => ({ label: f.name, value: focus.rows.filter((r) => r.foco_id === f.id && r.pom_day >= week).reduce((n, r) => n + r.blocks, 0) }))
+    .filter((r) => r.value > 0)
+    .sort((a, b) => b.value - a.value);
+  const focusGoal = work.sectors.reduce((s, x) => s + (x.weekly_goal ?? 0), 0) || null;
+  const publishGoal = Object.values(work.settings.channelGoals).reduce((s, v) => s + v, 0);
+  const lastFlow = fin?.flow.filter((m) => !m.projected).slice(-2, -1)[0] ?? null;
+  const origins90 = leadsBySource(commercial.leads, commercial.catalogs.origins, { start: addDays(today, -90), end: today }).map((r) => ({ label: r.label, value: r.leads, hint: `${r.won} ganados` }));
+
   return (
     <>
-      <PageHeader title="Dash general">
-        <QuarterNav quarter={quarter} current={current} path="/" />
-        <span>Semana {isoWeekNumber(today)}</span>
-        {view.isCurrent && <span>· Ritmo esperado {Math.round(view.pace)}%</span>}
-      </PageHeader>
+      <DashHero
+        name={session.status === "ok" ? session.user.name : null}
+        week={isoWeekNumber(today)}
+        quarterLabel={quarterLabel(current)}
+        pace={quarter === current ? Math.round(view.pace) : null}
+        attention={attention.length}
+        followUps={thisWeek.length}
+        lateProjects={projectsInProgress.filter((p) => p.late).length}
+      />
 
-      <div className="mb-6">
+      <PulseStrip pulses={pulses} />
+
+      <Collapsible id="indicadores" title="Indicadores clave" summary="tocá una tarjeta para ampliarla">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {fin && (
+            <>
+              <ZoomTile
+                title="Aire"
+                question="¿Cuánto me dura la caja?"
+                kpi={<>{fin.runway == null ? "—" : fin.runway.toLocaleString("es-AR", { maximumFractionDigits: 1 })}<span className="ml-1 text-lg font-semibold text-muted">meses</span></>}
+                caption={`${moneyShort(fin.cash.cents)} en caja hoy`}
+                mini={<Sparkline values={fin.series.map((x) => x.cents)} labels={fin.series.map((x) => monthLabel(x.month))} format={moneyShort} caption="Caja de los últimos 6 meses" />}
+                tone={fin.runway == null ? "neutral" : fin.runway < 3 ? "act" : fin.runway < 6 ? "watch" : "good"}
+                href="/finanzas"
+                hrefLabel="Ir a Finanzas"
+              >
+                <AirCard runway={fin.runway} cash={fin.cash.cents} series={fin.series} missingRate={fin.cash.missingRate} />
+              </ZoomTile>
+              <ZoomTile
+                title="Flujo de caja"
+                question="¿Entra más de lo que sale?"
+                kpi={moneyShort(lastFlow ? lastFlow.collected - lastFlow.expenses : 0)}
+                caption={lastFlow ? `neto de ${monthLabel(lastFlow.month)}` : "sin movimientos"}
+                mini={<MiniBars values={fin.flow.filter((m) => !m.projected).map((m) => m.collected - m.expenses)} />}
+                tone={lastFlow && lastFlow.collected - lastFlow.expenses < 0 ? "watch" : "neutral"}
+                href="/finanzas?tab=movimientos"
+                hrefLabel="Ver movimientos"
+              >
+                <CashFlowCard months={fin.flow} />
+              </ZoomTile>
+              <ZoomTile
+                title="Cobertura"
+                question="¿Alcanza lo que viene para 3 meses?"
+                kpi={fin.coverage.pct == null ? "—" : `${Math.round(fin.coverage.pct)}%`}
+                caption={fin.coverage.pct == null ? "sin gastos para medir" : fin.coverage.pct >= 100 ? "cubierto" : `faltan ${moneyShort(fin.coverage.target - fin.coverage.confirmed - fin.coverage.weighted)}`}
+                mini={<MiniMeter value={fin.coverage.confirmed + fin.coverage.weighted} max={fin.coverage.target} />}
+                tone={fin.coverage.pct == null ? "neutral" : fin.coverage.pct >= 100 ? "good" : fin.coverage.pct >= 60 ? "watch" : "act"}
+                href="/finanzas?tab=cobros"
+                hrefLabel="Ver cobros"
+              >
+                <CoverageCard c={fin.coverage} />
+              </ZoomTile>
+            </>
+          )}
+          <ZoomTile
+            title="Embudo"
+            question="¿El comercial empuja?"
+            kpi={moneyShort(pipelineArs)}
+            caption={`pipeline ponderado · cierre ${win.rate == null ? "—" : `${Math.round(win.rate)}%`} a 90 días`}
+            mini={<MiniBars values={funnelSteps.map((x) => x.reached)} />}
+            href="/comercial"
+            hrefLabel="Ir a Comercial"
+          >
+            <FunnelCard steps={funnelSteps} win={win} pipeline={pipelineArs} />
+          </ZoomTile>
+          <ZoomTile
+            title="Entregas"
+            question="¿Qué entrego y cuándo?"
+            kpi={<>{milestonesSoon}<span className="ml-1 text-lg font-semibold text-muted">hitos</span></>}
+            caption={`en las próximas 2 semanas · ${lateCount} proyecto${lateCount === 1 ? "" : "s"} atrasado${lateCount === 1 ? "" : "s"}`}
+            mini={<MiniBars values={milestonesByWeek} color="2" />}
+            tone={lateCount ? "act" : "neutral"}
+            href="/operaciones?tab=proyectos"
+            hrefLabel="Ir a Operaciones"
+          >
+            <TimelineCard t={tl} />
+          </ZoomTile>
+          <ZoomTile
+            title="Foco"
+            question="¿Dónde pongo mi tiempo?"
+            kpi={<>{focusByWeek[focusByWeek.length - 1]?.value ?? 0}<span className="ml-1 text-lg font-semibold text-muted">bloques</span></>}
+            caption={focus.available ? `esta semana${focusGoal ? ` de ${focusGoal}` : ""} · la anterior ${focusByWeek[focusByWeek.length - 2]?.value ?? 0}` : "PoM no disponible en este entorno"}
+            mini={<MiniBars values={focusByWeek.map((w) => w.value)} />}
+            href="/operaciones"
+            hrefLabel="Ir a Operaciones"
+          >
+            <FocusCard weeks={focusByWeek} sectors={sectorsThisWeek} goal={focusGoal} available={focus.available} />
+          </ZoomTile>
+          <ZoomTile
+            title="Visibilidad"
+            question="¿Me ven? ¿Trae leads?"
+            kpi={<>{pubWeeks[pubWeeks.length - 1]?.value ?? 0}<span className="ml-1 text-lg font-semibold text-muted">piezas</span></>}
+            caption={`esta semana${publishGoal ? ` de ${publishGoal}` : ""} · ${origins90.reduce((n, o) => n + o.value, 0)} leads en 90 días`}
+            mini={<MiniBars values={pubWeeks.map((w) => w.value)} color="2" />}
+            href="/marketing"
+            hrefLabel="Ir a Marketing"
+          >
+            <VisibilityCard weeks={pubWeeks} goal={publishGoal} origins={origins90} />
+          </ZoomTile>
+        </div>
+      </Collapsible>
+
+      <Collapsible id="metricas" title="Métricas ancladas" summary={`${pinned.length} tarjetas`} defaultOpen={false}>
         <MetricCards pinned={pinned} values={allMetrics} today={today} thresholds={data.settings.thresholds} isAdmin={isAdmin} />
-      </div>
+      </Collapsible>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <section aria-labelledby="objetivos" className="flex flex-col gap-4">
-          <h2 id="objetivos" className="font-display text-2xl font-bold tracking-wide">
-            Objetivos del {quarterLabel(quarter)}
-          </h2>
+        <div id="objetivos" className="min-w-0 scroll-mt-6">
+        <Collapsible
+          id="objetivos"
+          title={`Objetivos del ${quarterLabel(quarter)}`}
+          summary={`${view.objectives.length} objetivos`}
+          actions={
+            <div className="text-sm text-muted">
+              <QuarterNav quarter={quarter} current={current} path="/" />
+            </div>
+          }
+        >
+        <div className="flex flex-col gap-4">
           {view.objectives.length === 0 ? (
-            <EmptyState title={`Todavía no hay objetivos para el ${quarterLabel(quarter)}`}>
+            <EmptyState title={`Todavía no hay objetivos para el ${quarterLabel(quarter)}`} driver="arranque">
               <p className="text-muted">Cargá los objetivos del Q y sus Key Results para ver el avance contra el ritmo esperado.</p>
               {isAdmin && (
                 <Link href={configHref} className="press leaf inline-flex items-center gap-2 bg-primary px-4 py-2 font-semibold text-primary-fg">
@@ -144,7 +305,7 @@ export default async function DashPage({ searchParams }: PageProps<"/">) {
                 <div className="mt-3">
                   <ProgressBar value={o.progress} pace={view.isCurrent ? view.pace : undefined} light={o.light} label={`Avance de ${o.title}`} />
                 </div>
-                <details className="group mt-3" open={o.keyResults.length <= 3}>
+                <details className="group mt-3">
                   <summary className="cursor-pointer text-sm font-semibold text-accent-strong">
                     {o.keyResults.length === 0 ? "Sin Key Results" : `${o.keyResults.length} Key Result${o.keyResults.length === 1 ? "" : "s"}`}
                   </summary>
@@ -188,67 +349,47 @@ export default async function DashPage({ searchParams }: PageProps<"/">) {
               </article>
             ))
           )}
-          <section aria-labelledby="proyectos" className="card p-5">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="proyectos" className="font-display text-2xl font-bold tracking-wide">Proyectos en curso</h2>
-              <Link href="/operaciones?tab=proyectos" className="text-sm font-semibold text-accent-strong hover:underline">Ver todos</Link>
-            </div>
-            {projectsInProgress.length === 0 ? (
-              <p className="text-sm text-muted">{work.sync?.last_sync_at ? "No hay proyectos en curso en Linear." : "Todavía no se sincronizó con Linear."}</p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-line">
-                {projectsInProgress.slice(0, 8).map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                    <div>
-                      <Link href={`/operaciones?tab=proyectos&proyecto=${p.id}`} className="font-semibold hover:underline">{p.name}</Link>
-                      <p className="text-xs text-muted">
-                        {p.vertical ? VERTICAL_LABEL[p.vertical as keyof typeof VERTICAL_LABEL] : "Sin clasificar"} · {p.kind === "client" ? "Cliente" : p.kind === "internal" ? "Interno" : "Sin tipo"} · {Math.round(p.progress * 100)}% hecho
-                        {p.next ? ` · Próximo: ${p.next.name}` : ""}
-                      </p>
-                    </div>
-                    {p.late ? <StatusLight light="red" label="Atrasado" /> : <span className="text-xs text-muted">{p.target_date ? `Vence ${formatShortDate(p.target_date)}` : "Sin fecha"}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </section>
+        </div>
+        </Collapsible>
+        </div>
 
-        <aside className="flex flex-col gap-6">
-          <Panel title="Necesitan atención">
-            <AttentionList items={attention} />
-          </Panel>
-          <Panel title="Esta semana">
-            {weekMilestones.length > 0 && (
-              <ul className="mb-3 flex flex-col gap-2">
-                {weekMilestones.map((m) => (
-                  <li key={m.id} className="text-sm">
-                    <span className="mr-2 inline-block w-14 font-semibold">{m.target_date === today ? "Hoy" : formatShortDate(m.target_date)}</span>
-                    <span className="font-semibold">{m.name}</span>
-                    <span className="block pl-16 text-xs text-muted">Hito · {work.projects.find((p) => p.id === m.project_id)?.name}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {thisWeek.length === 0 ? (
-              <p className="text-sm text-muted">{weekMilestones.length ? "Sin seguimientos de leads para lo que queda de la semana." : "No hay hitos ni seguimientos para lo que queda de la semana."}</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {thisWeek.map((l) => (
-                  <li key={l.id} className="text-sm">
-                    <span className="mr-2 inline-block w-14 font-semibold">{l.next_action_date === today ? "Hoy" : formatShortDate(l.next_action_date)}</span>
-                    <Link href={`/comercial?lead=${l.id}`} className="font-semibold hover:underline">
-                      {leadName(l)}
-                    </Link>
-                    {l.next_action_text && <span className="block pl-16 text-xs text-muted">{l.next_action_text}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-          <Panel title="Notas de la semana">
-            <WeeklyNoteForm weekStart={week} body={data.note?.body ?? ""} />
-          </Panel>
+        <aside className="flex flex-col xl:pt-[3.25rem]">
+          <div className="card sticky top-6 divide-y divide-line overflow-hidden p-0">
+            <AccordionItem id="atencion" icon={<CircleAlert aria-hidden className="size-4" />} title="Necesitan atención" count={attention.length} tone={attention.length ? "act" : "neutral"}>
+              <AttentionList items={attention} />
+            </AccordionItem>
+            <AccordionItem id="semana" icon={<CalendarDays aria-hidden className="size-4" />} title="Esta semana" count={weekMilestones.length + thisWeek.length}>
+              {weekMilestones.length > 0 && (
+                <ul className="mb-3 flex flex-col gap-2">
+                  {weekMilestones.map((m) => (
+                    <li key={m.id} className="text-sm">
+                      <span className="mr-2 inline-block w-14 font-semibold">{m.target_date === today ? "Hoy" : formatShortDate(m.target_date)}</span>
+                      <span className="font-semibold">{m.name}</span>
+                      <span className="block pl-16 text-xs text-muted">Hito · {work.projects.find((p) => p.id === m.project_id)?.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {thisWeek.length === 0 ? (
+                <p className="text-sm text-muted">{weekMilestones.length ? "Sin seguimientos de leads para lo que queda de la semana." : "No hay hitos ni seguimientos para lo que queda de la semana."}</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {thisWeek.map((l) => (
+                    <li key={l.id} className="text-sm">
+                      <span className="mr-2 inline-block w-14 font-semibold">{l.next_action_date === today ? "Hoy" : formatShortDate(l.next_action_date)}</span>
+                      <Link href={`/comercial?lead=${l.id}`} className="font-semibold hover:underline">
+                        {leadName(l)}
+                      </Link>
+                      {l.next_action_text && <span className="block pl-16 text-xs text-muted">{l.next_action_text}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </AccordionItem>
+            <AccordionItem id="notas" icon={<NotebookPen aria-hidden className="size-4" />} title="Notas de la semana" count={data.note?.body ? "con notas" : undefined} defaultOpen={false}>
+              <WeeklyNoteForm weekStart={week} body={data.note?.body ?? ""} />
+            </AccordionItem>
+          </div>
         </aside>
       </div>
     </>

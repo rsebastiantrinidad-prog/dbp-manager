@@ -79,7 +79,7 @@ export default async function FinanzasPage({ searchParams }: PageProps<"/finanza
           <Plus aria-hidden className="size-4" /> Nuevo movimiento
         </Link>
       </PageHeader>
-      <nav aria-label="Solapas de Finanzas" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+      <nav aria-label="Solapas de Finanzas" className="mb-6 flex gap-1 flex-wrap border-b border-line">
         {TABS.map((t) => (
           <Link
             key={t.key}

@@ -70,9 +70,9 @@ export async function getWorkData(): Promise<WorkData> {
   };
 }
 
-/** Bloques de foco de las dos últimas semanas (para la semana actual y la anterior). */
-export async function getFocus(email: string, today: IsoDate): Promise<{ available: boolean; focos: { id: string; name: string }[]; rows: FocusRow[] }> {
-  return readPom(email, addDays(weekStart(today), -7), today);
+/** Bloques de foco de las últimas `weeks` semanas, con la actual (por defecto 2). */
+export async function getFocus(email: string, today: IsoDate, weeks = 2): Promise<{ available: boolean; focos: { id: string; name: string }[]; rows: FocusRow[] }> {
+  return readPom(email, addDays(weekStart(today), -7 * (weeks - 1)), today);
 }
 
 export async function runLinearSync(): Promise<SyncResult> {

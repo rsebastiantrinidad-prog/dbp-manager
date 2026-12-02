@@ -7,7 +7,7 @@ import type { CatalogOption, InteractionRow, LeadSummary, Stage, StageHistoryRow
 import { interactionInstant, LEAD_FIELDS, type InteractionInput, type LeadCatalogs, type LeadInput, type PauseChange, type StageChange } from "@/lib/commercial/forms";
 import type { OkrSettings } from "@/lib/okr/dash";
 import { metricsReadFrom } from "@/lib/metrics";
-import type { IsoDate } from "@/lib/time";
+import { addDays, type IsoDate } from "@/lib/time";
 
 /**
  * Leads, interacciones e historial de etapas (spec técnico 7.3). Lecturas
@@ -76,7 +76,10 @@ export interface CommercialData {
  */
 export async function getCommercialData(today: IsoDate): Promise<CommercialData> {
   const db = await getDb();
-  const from = new Date(`${metricsReadFrom(today)}T00:00:00-03:00`).toISOString();
+  // Desde la semana anterior o el inicio del Q, y al menos 120 días (tasa de cierre a 90 días).
+  const metricsFrom = metricsReadFrom(today);
+  const longFrom = addDays(today, -120);
+  const from = new Date(`${metricsFrom < longFrom ? metricsFrom : longFrom}T00:00:00-03:00`).toISOString();
   const [leads, interactions, history, catalogs, settings] = await db.batch([
     db.prepare(`SELECT ${SUMMARY_COLUMNS} FROM leads WHERE disabled_at IS NULL`),
     db.prepare("SELECT lead_id, at, type FROM interactions WHERE disabled_at IS NULL AND at >= ?").bind(from),
