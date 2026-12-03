@@ -44,9 +44,9 @@
     "DATA_MODE": "real",
     // Cloudflare Access. El dominio del equipo es el de la cuenta (el mismo que PoM);
     // el AUD es el de la aplicación de Access del manager. PENDIENTE al crearla
-    // (docs/despliegue.md). Sin AUD nadie puede entrar.
+    // (docs/despliegue.md). Aplicación "dbp-manager", política "Solo el dueño".
     "ACCESS_TEAM_DOMAIN": "hidden-glitter-4888.cloudflareaccess.com",
-    "ACCESS_AUD": ""
+    "ACCESS_AUD": "0a5b00d8a675dc8db06437b70ff4b58266192fcf92005436d97db544fc9fabc6"
   },
   "observability": { "enabled": true }
 }
